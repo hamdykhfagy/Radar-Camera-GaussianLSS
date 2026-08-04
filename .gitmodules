@@ -1,0 +1,4 @@
+[submodule "GaussianLSS"]
+	path = GaussianLSS
+	url = git@github.com:hamdykhfagy/GaussianLSS.git
+	branch = repro-baseline

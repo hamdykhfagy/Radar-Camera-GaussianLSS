@@ -1,0 +1,45 @@
+# --- data ---
+data/
+/data
+*.pkl
+*.json.gz
+nuscenes/
+v1.0-*/
+samples/
+sweeps/
+maps/
+
+# --- checkpoints / weights ---
+checkpoints/
+*.ckpt
+*.pth
+*.pt
+*.onnx
+*.safetensors
+
+# --- logs / experiment output ---
+logs/
+outputs/
+runs/
+wandb/
+lightning_logs/
+*.log
+events.out.tfevents.*
+
+# --- media produced by viz scripts ---
+*.mp4
+*.gif
+
+# --- python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# --- editors / os ---
+.vscode/
+.idea/
+.DS_Store
