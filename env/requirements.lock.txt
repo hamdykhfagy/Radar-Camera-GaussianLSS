@@ -1,5 +1,7 @@
 # 'pip freeze' of the same environment (conda env 'vision'), 2026-08-04.
 # Companion to environment.yml; pins are verbatim and intentionally not upgraded.
+# The two local paths below are relative to the repo root — install from there:
+#   pip install -r env/requirements.lock.txt
 accelerate==1.13.0
 addict==2.4.0
 aiohappyeyeballs==2.6.1
@@ -38,7 +40,7 @@ debugpy @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_de
 decorator @ file:///home/conda/feedstock_root/build_artifacts/decorator_1740384970518/work
 defusedxml==0.7.1
 descartes==1.1.0
-diff_gaussian_rasterization @ file:///home/hamdy/GaussianLSS/GaussianLSS/model/diff-gaussian-rasterization
+diff_gaussian_rasterization @ file:./GaussianLSS/GaussianLSS/model/diff-gaussian-rasterization
 diffusers==0.38.0
 docker-pycreds==0.4.0
 efficientnet_pytorch==0.7.1
@@ -57,7 +59,7 @@ frozenlist==1.8.0
 fsspec==2026.4.0
 future==1.0.0
 fvcore==0.1.5.post20210825
--e git+https://github.com/HCIS-Lab/GaussianLSS@cd6d305292f75a143920cd4d0fc3a9460815bcf3#egg=GaussianLSS
+-e ./GaussianLSS
 gitdb==4.0.12
 GitPython==3.1.50
 groundingdino-py==0.4.0
