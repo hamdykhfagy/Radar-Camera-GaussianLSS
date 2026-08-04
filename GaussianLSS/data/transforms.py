@@ -3,7 +3,7 @@ import pathlib
 import torch
 import torchvision
 import numpy as np
-import cv2
+from skimage.draw import polygon as draw_polygon
 
 from PIL import Image
 from .common import INTERPOLATION, sincos2quaternion
@@ -299,7 +299,9 @@ class LoadDataTransform(torchvision.transforms.ToTensor):
             points = self._prepare_augmented_boxes(bev_augm, homog_points)
             points[2] = 1 # add 1 for next matrix matmul
             points = (V @ points)[:2]
-            cv2.fillPoly(bev, [points.round().astype(np.int32).T], 1, INTERPOLATION)
+            pts = points.round().astype(np.int32)
+            rr, cc = draw_polygon(pts[1], pts[0], bev.shape)
+            bev[rr, cc] = 1
 
             # center, offsets, height
             homog_points = np.ones((4, 1))
@@ -310,7 +312,8 @@ class LoadDataTransform(torchvision.transforms.ToTensor):
             center = (V @ center)[:2, 0].astype(np.float32) # squeeze 1
 
             buf.fill(0)
-            cv2.fillPoly(buf, [points.round().astype(np.int32).T], 1, INTERPOLATION)
+            rr, cc = draw_polygon(pts[1], pts[0], buf.shape)
+            buf[rr, cc] = 1
             mask = buf > 0
             # center_offset[mask] = center[None] - coords[mask]
             center_off = center[None] - coords

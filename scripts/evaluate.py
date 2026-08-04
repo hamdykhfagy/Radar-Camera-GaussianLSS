@@ -37,7 +37,7 @@ def main(cfg):
     )
 
     # Evaluate
-    trainer.validate(model_module, datamodule=data_module, ckpt_path=ckpt_path)
+    trainer.validate(model_module, datamodule=data_module)
 
 
 if __name__ == '__main__':

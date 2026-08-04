@@ -17,16 +17,23 @@ def prepare_val(exp, device, CHECKPOINT_PATH=None, overrides=[], batch_size=1, m
     
     model, data, viz = setup_experiment(cfg)
 
+    # Resolve split name accounting for mini dataset
+    version = cfg.data.get('version', 'v1.0-trainval')
+    def resolve_split(split):
+        if version == 'v1.0-mini' and not split.startswith('mini_'):
+            return f'mini_{split}'
+        return split
+
     # load dataset
     if mode == 'split':
-        SPLIT = 'val_qualitative_000'
+        SPLIT = resolve_split('val_qualitative_000')
         SUBSAMPLE = 5
         dataset = data.get_split(SPLIT, loader=False)
         dataset = torch.utils.data.ConcatDataset(dataset)
         dataset = torch.utils.data.Subset(dataset, range(0, len(dataset), SUBSAMPLE))
         loader = torch.utils.data.DataLoader(dataset, batch_size=batch_size, shuffle=False, num_workers=2)
-    else :
-        dataset = data.get_split(mode, loader=False)
+    else:
+        dataset = data.get_split(resolve_split(mode), loader=False)
         dataset = torch.utils.data.ConcatDataset(dataset)
         loader = torch.utils.data.DataLoader(dataset, batch_size=batch_size, shuffle=False, num_workers=5)
 

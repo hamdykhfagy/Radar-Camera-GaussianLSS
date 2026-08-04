@@ -21,8 +21,9 @@ def get_data(
     training = True if split == 'train' else False
     transform = LoadDataTransform(dataset_dir, labels_dir, image, training=training, **dataset_kwargs)
 
-    # Format the split name
-    split = f'mini_{split}' if version == 'v1.0-mini' else split
+    # Format the split name (only add prefix if not already prefixed)
+    if version == 'v1.0-mini' and not split.startswith('mini_'):
+        split = f'mini_{split}'
     split_scenes = get_split(split, 'nuscenes')
 
     for s in split_scenes:

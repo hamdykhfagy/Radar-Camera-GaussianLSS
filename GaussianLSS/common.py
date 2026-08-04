@@ -59,7 +59,7 @@ def setup_experiment(cfg: DictConfig) -> Tuple[ModelModule, DataModule, Callable
 
 
 def load_backbone(checkpoint_path: str, prefix: str = 'backbone', device=torch.device('cpu'), backbone=None):
-    checkpoint = torch.load(checkpoint_path, map_location=device)
+    checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
     state_dict = remove_prefix(checkpoint['state_dict'], prefix)
 
     if backbone is None:

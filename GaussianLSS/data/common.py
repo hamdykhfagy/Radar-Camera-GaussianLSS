@@ -1,9 +1,8 @@
 import numpy as np
-import cv2
 from pathlib import Path
 from pyquaternion import Quaternion
 
-INTERPOLATION = cv2.LINE_8
+INTERPOLATION = 8  # cv2.LINE_8
 
 def sincos2quaternion(sin, cos):
     rotation = [

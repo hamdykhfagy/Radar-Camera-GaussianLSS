@@ -1,6 +1,6 @@
 import torch
 import numpy as np
-import cv2
+from PIL import Image as PilImage, ImageDraw
 from matplotlib.pyplot import get_cmap
 
 # many colors from
@@ -44,7 +44,7 @@ def colorize(x, colormap='winter'):
     if colormap is None:
         return x[..., None].repeat(3, 2)
 
-    return cv2.applyColorMap(x, getattr(cv2, f'COLORMAP_{colormap.upper()}'))
+    return (255 * get_cmap('viridis')(x)[..., :3]).astype(np.uint8)
 
 def to_image(x):
     return (255 * x).byte().cpu().numpy().transpose(1, 2, 0)
@@ -59,7 +59,7 @@ def resize(src, dst=None, shape=None, idx=0):
     width = int(ratio * src.shape[1])
     height = int(ratio * src.shape[0])
 
-    return cv2.resize(src, (width, height), interpolation=cv2.INTER_CUBIC)
+    return np.array(PilImage.fromarray(src).resize((width, height), PilImage.BICUBIC))
 
 
 class NuScenesViz:
@@ -78,7 +78,10 @@ class NuScenesViz:
             ])
         
         points = view @ points.T
-        cv2.fillPoly(img, [points.astype(np.int32)[:2].T], color=(164, 0, 0))
+        pts = [tuple(p) for p in points.astype(np.int32)[:2].T]
+        pil_img = PilImage.fromarray(img)
+        ImageDraw.Draw(pil_img).polygon(pts, fill=(164, 0, 0))
+        img[:] = np.array(pil_img)
         return img
 
     def draw_image(self, image, tensor, color):
