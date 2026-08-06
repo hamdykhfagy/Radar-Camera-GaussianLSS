@@ -1,13 +1,10 @@
 # --- data ---
-data/
+# the dataset only — NOT GaussianLSS/GaussianLSS/data/, which is package code
+# (splits/*.txt live there and must be committed)
+/GaussianLSS/data/
 /data
 *.pkl
 *.json.gz
-nuscenes/
-v1.0-*/
-samples/
-sweeps/
-maps/
 
 # --- checkpoints / weights ---
 checkpoints/
