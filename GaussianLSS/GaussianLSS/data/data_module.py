@@ -34,4 +34,4 @@ class DataModule(pl.LightningDataModule):
         return self.get_split('train', loader=True, shuffle=shuffle)
 
     def val_dataloader(self, shuffle=False):
-        return self.get_split('val', loader=True, shuffle=shuffle)
+        return self.get_split(self.data_config.get('val_split', 'val'), loader=True, shuffle=shuffle)
