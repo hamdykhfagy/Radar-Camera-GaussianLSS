@@ -11,7 +11,7 @@ class DataModule(pl.LightningDataModule):
         self.data_config = data_config
         self.loader_config = loader_config
 
-    def get_split(self, split, loader=True, shuffle=False):
+    def get_split(self, split, *, stage='val', loader=True, shuffle=False):
         datasets = self.get_data(split=split, **self.data_config)
 
         if not loader:
@@ -24,14 +24,14 @@ class DataModule(pl.LightningDataModule):
         if loader_config['num_workers'] == 0:
             loader_config['prefetch_factor'] = 2
 
-        batch_size = loader_config[f"{split}_batch_size"]
+        batch_size = loader_config[f"{stage}_batch_size"]
         del loader_config["train_batch_size"]
         del loader_config["val_batch_size"]
 
         return torch.utils.data.DataLoader(dataset, shuffle=shuffle, batch_size=batch_size, **loader_config)
 
     def train_dataloader(self, shuffle=True):
-        return self.get_split('train', loader=True, shuffle=shuffle)
+        return self.get_split('train', stage='train', loader=True, shuffle=shuffle)
 
     def val_dataloader(self, shuffle=False):
-        return self.get_split(self.data_config.get('val_split', 'val'), loader=True, shuffle=shuffle)
+        return self.get_split(self.data_config.get('val_split', 'val'), stage='val', loader=True, shuffle=shuffle)

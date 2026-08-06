@@ -4,9 +4,9 @@ defaults:
 dataset: 'nuscenes_generated'           
 # used to get_split
 version: 'v1.0-trainval'                # 'v1.0-mini' for debugging trainval
+val_split: 'val'           # a specific split from validation set, e.g. 'val_rain', 'val_night', 'val_day_clear' or the default 'val' (all scenes in validation set)
 dataset_dir: ./data/nuscenes
 labels_dir: ./data/nuscenes/labels
-
 # used to generate dataset
 cameras: [[0, 1, 2, 3, 4, 5]]
                            
