@@ -21,6 +21,7 @@ runs/
 wandb/
 lightning_logs/
 *.log
+!results/*.log          # raw eval logs are evidence — keep them
 events.out.tfevents.*
 
 # --- media produced by viz scripts ---
