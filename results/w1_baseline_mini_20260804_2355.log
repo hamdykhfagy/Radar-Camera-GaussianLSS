@@ -1,0 +1,45 @@
+Seed set to 2025
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+IPU available: False, using: 0 IPUs
+HPU available: False, using: 0 HPUs
+`Trainer(limit_train_batches=1.0)` was configured so 100% of the batches per epoch will be used..
+`Trainer(limit_val_batches=1.0)` was configured so 100% of the batches will be used..
+`Trainer(val_check_interval=1.0)` was configured so validation will run at the end of the training epoch..
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
+Loaded pretrained weights for efficientnet-b4
+Loaded pretrained weights for efficientnet-b4
+Validation: |          | 0/? [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: The ``compute`` method of metric IoUMetric was called before the ``update`` method which may lead to errors, as metric states have not yet been updated.
+  warnings.warn(*args, **kwargs)
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation:   0%|          | 0/41 [00:00<?, ?it/s]Validation DataLoader 0:   0%|          | 0/41 [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4382.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/data.py:77: Trying to infer the `batch_size` from an ambiguous collection. The batch size we found is 2. To avoid any miscalculations, use `self.log(..., batch_size=batch_size)`.
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/center', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/offset', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/bev', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/num_gaussians', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0:   2%|▏         | 1/41 [00:00<00:16,  2.43it/s]Validation DataLoader 0:   5%|▍         | 2/41 [00:00<00:08,  4.34it/s]Validation DataLoader 0:   7%|▋         | 3/41 [00:00<00:06,  5.88it/s]Validation DataLoader 0:  10%|▉         | 4/41 [00:00<00:05,  7.14it/s]Validation DataLoader 0:  12%|█▏        | 5/41 [00:00<00:04,  8.21it/s]Validation DataLoader 0:  15%|█▍        | 6/41 [00:00<00:03,  9.07it/s]Validation DataLoader 0:  17%|█▋        | 7/41 [00:00<00:03,  9.81it/s]Validation DataLoader 0:  20%|█▉        | 8/41 [00:00<00:03, 10.45it/s]Validation DataLoader 0:  22%|██▏       | 9/41 [00:00<00:02, 11.01it/s]Validation DataLoader 0:  24%|██▍       | 10/41 [00:00<00:02, 11.50it/s]Validation DataLoader 0:  27%|██▋       | 11/41 [00:00<00:02, 11.94it/s]Validation DataLoader 0:  29%|██▉       | 12/41 [00:00<00:02, 12.32it/s]Validation DataLoader 0:  32%|███▏      | 13/41 [00:01<00:02, 12.67it/s]Validation DataLoader 0:  34%|███▍      | 14/41 [00:01<00:02, 12.98it/s]Validation DataLoader 0:  37%|███▋      | 15/41 [00:01<00:01, 13.26it/s]Validation DataLoader 0:  39%|███▉      | 16/41 [00:01<00:01, 13.52it/s]Validation DataLoader 0:  41%|████▏     | 17/41 [00:01<00:01, 13.77it/s]Validation DataLoader 0:  44%|████▍     | 18/41 [00:01<00:01, 13.99it/s]Validation DataLoader 0:  46%|████▋     | 19/41 [00:01<00:01, 14.19it/s]Validation DataLoader 0:  49%|████▉     | 20/41 [00:01<00:01, 14.39it/s]Validation DataLoader 0:  51%|█████     | 21/41 [00:01<00:01, 14.59it/s]Validation DataLoader 0:  54%|█████▎    | 22/41 [00:01<00:01, 14.75it/s]Validation DataLoader 0:  56%|█████▌    | 23/41 [00:01<00:01, 14.93it/s]Validation DataLoader 0:  59%|█████▊    | 24/41 [00:01<00:01, 15.09it/s]Validation DataLoader 0:  61%|██████    | 25/41 [00:01<00:01, 15.23it/s]Validation DataLoader 0:  63%|██████▎   | 26/41 [00:01<00:00, 15.35it/s]Validation DataLoader 0:  66%|██████▌   | 27/41 [00:01<00:00, 15.46it/s]Validation DataLoader 0:  68%|██████▊   | 28/41 [00:01<00:00, 15.57it/s]Validation DataLoader 0:  71%|███████   | 29/41 [00:01<00:00, 15.67it/s]Validation DataLoader 0:  73%|███████▎  | 30/41 [00:01<00:00, 15.76it/s]Validation DataLoader 0:  76%|███████▌  | 31/41 [00:01<00:00, 15.85it/s]Validation DataLoader 0:  78%|███████▊  | 32/41 [00:02<00:00, 15.94it/s]Validation DataLoader 0:  80%|████████  | 33/41 [00:02<00:00, 16.02it/s]Validation DataLoader 0:  83%|████████▎ | 34/41 [00:02<00:00, 16.10it/s]Validation DataLoader 0:  85%|████████▌ | 35/41 [00:02<00:00, 16.18it/s]Validation DataLoader 0:  88%|████████▊ | 36/41 [00:02<00:00, 16.25it/s]Validation DataLoader 0:  90%|█████████ | 37/41 [00:02<00:00, 16.32it/s]Validation DataLoader 0:  93%|█████████▎| 38/41 [00:02<00:00, 16.39it/s]Validation DataLoader 0:  95%|█████████▌| 39/41 [00:02<00:00, 16.46it/s]Validation DataLoader 0:  98%|█████████▊| 40/41 [00:02<00:00, 16.54it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/data.py:77: Trying to infer the `batch_size` from an ambiguous collection. The batch size we found is 1. To avoid any miscalculations, use `self.log(..., batch_size=batch_size)`.
+Validation DataLoader 0: 100%|██████████| 41/41 [00:02<00:00, 16.74it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0: 100%|██████████| 41/41 [00:02<00:00, 16.72it/s]
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃       Validate metric       ┃        DataLoader 0         ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│  train/metrics/IoU_vehicle  │             0.0             │
+│ train/metrics/Max threshold │     0.4000000059604645      │
+│     train/metrics/mIoU      │             0.0             │
+│          val/loss           │     0.01890536956489086     │
+│        val/loss/bev         │    0.012859318405389786     │
+│       val/loss/center       │    0.002263371367007494     │
+│       val/loss/offset       │    0.003782678162679076     │
+│   val/metrics/IoU_vehicle   │     0.4512999951839447      │
+│  val/metrics/Max threshold  │     0.44999998807907104     │
+│      val/metrics/mIoU       │     0.4512999951839447      │
+│      val/num_gaussians      │        4609.54296875        │
+└─────────────────────────────┴─────────────────────────────┘
