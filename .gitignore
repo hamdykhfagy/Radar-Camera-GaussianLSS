@@ -42,3 +42,12 @@ dist/
 .vscode/
 .idea/
 .DS_Store
+
+# --- generated figures ---
+# Regenerable from scripts/plot_radar_bev.py. Keep only the few figures the
+# report and README actually use, added explicitly with `git add -f`.
+results/figures/
+
+# --- local scratch / reading material ---
+scripts/*.ipynb
+*.pdf
