@@ -337,3 +337,52 @@ Verified on 3177293 empty cells across 10 batches: **zero** non-zero values in
 any channel, everything finite, and 99.29% of the grid still exactly zero. The
 sentinel-free design survives normalization, which is the property the whole
 channel set depends on.
+
+---
+
+## 2026-08-10 — W2 done: end-to-end verification
+
+`scripts/check_radar_loader.py` collects every check that mattered while building
+W2 into one command, so a regression costs one run rather than a re-derivation.
+Run it after touching accumulation, the cache format, `rasterize`, `normalize`,
+or the augmentation wiring. It exits non-zero on failure.
+
+```
+v1.0-mini | 10 batches x 8 | radar loader checks
+
+  [PASS] shape     (8, 5, 200, 200) torch.float32, grid matches vehicle, all finite
+  [PASS] baseline  radar adds exactly one key; every camera-only tensor bit-identical
+  [PASS] zeros     3176667 empty cells, 0 non-zero values across all channels
+  [PASS] scale     per-channel std 0.18/0.35/0.13/0.10/0.23, spread 3.4x
+  [PASS] align     aug off: 15.5% inside GT vs 1.8% null (8.5x), 23303 cells
+  [PASS] align     aug on : 14.6% inside GT vs 1.7% null (8.8x), max|bev_augm-I| 29.0 m
+  [PASS] control   radar un-augmented: 2.1% vs 1.7% null (1.2x) -- collapses
+```
+
+The `control` line is the one to keep. It reintroduces the step-5 bug on purpose
+and asserts that alignment collapses to chance; without it, `align` could be
+passing for reasons unrelated to the radar being correctly placed. A check that
+cannot fail proves nothing.
+
+`scripts/plot_radar_loader.py` draws the visual counterpart —
+`results/figures/radar_loader_overlay.png`, 20 **augmented** training samples
+straight from the dataloader. The W1 overlay drew raw devkit returns; this draws
+what the model is actually fed, because the augmented sample is the case that
+breaks silently and the un-augmented one always looked fine. Panels are titled
+with their jitter magnitude: radar and GT still agree at 25–30 m of ego-frame
+translation, which is the claim. `--no-augment` produces the comparison figure.
+
+The overlays also show, plainly, what the alignment percentages mean: long linear
+runs of returns along walls and barriers, with vehicle clusters among them. Radar
+sees far more than vehicles, and the fusion model's job is to pick the vehicles
+out.
+
+### W2 exit criteria, from the project plan
+
+> Done when: the dataloader yields aligned (camera, radar-BEV, GT) tensors and
+> the overlays look right.
+
+Met. The dataloader yields `radar` as `(B, 5, 200, 200)` alongside `image` and
+`vehicle`, aligned under augmentation, with the camera-only path bit-identical
+when radar is off — so the W1 baseline still stands and "the only difference is
+radar" is literally true.
