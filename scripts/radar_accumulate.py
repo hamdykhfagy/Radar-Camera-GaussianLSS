@@ -3,6 +3,7 @@ W2: multi-sweep radar accumulation with ego-motion compensation.
 """
 import argparse
 import os.path as osp
+from collections import namedtuple
 
 import numpy as np
 from nuscenes.nuscenes import NuScenes, Quaternion
@@ -20,6 +21,15 @@ RADARS = [
 X, Y, Z = 0, 1, 2
 RCS = 5
 VX_COMP, VY_COMP = 8, 9
+
+# Which row holds what. The devkit's 18-row array and the 5-row cache written by
+# precompute_radar.py carry the same quantities at different offsets, so
+# rasterize() takes the layout rather than growing a second implementation that
+# could drift from this one.
+Layout = namedtuple('Layout', 'x y rcs vx vy')
+DEVKIT = Layout(x=X, y=Y, rcs=RCS, vx=VX_COMP, vy=VY_COMP)
+CACHE = Layout(x=0, y=1, rcs=2, vx=3, vy=4)
+CACHE_ROWS = [X, Y, RCS, VX_COMP, VY_COMP]   # devkit rows to keep, in CACHE order
 
 
 def sweep_to_ego(nusc, sd_token, ref_ego_pose, flat=True):
@@ -133,12 +143,14 @@ def accumulate_sample(nusc, sample, nsweeps=5, filtered=True, flat=True):
     return np.hstack(all_points), np.hstack(all_times)
 
 
-def rasterize(points, times, bounds, resolution):
+def rasterize(points, times, bounds, resolution, layout=DEVKIT):
     """Scatter ego-frame points into a BEV feature grid (the D1 channel set).
 
     Args:
-        points: (18, N) ego frame.
+        points: (R, N) ego frame, rows addressed via `layout`.
         times: (N,)
+        layout: which row holds x/y/rcs/vx/vy. DEVKIT for the raw (18, N)
+            devkit array, CACHE for the (5, N) form on disk.
         bounds: (x_min, x_max, y_min, y_max) in metres, from the GaussianLSS
             config -- read it, do not hardcode.
         resolution: metres per cell.
@@ -161,8 +173,8 @@ def rasterize(points, times, bounds, resolution):
     H = int(round((x_max - x_min) / resolution))
     W = int(round((y_max - y_min) / resolution))
 
-    inside = ((points[X] >= x_min) & (points[X] < x_max)
-              & (points[Y] >= y_min) & (points[Y] < y_max))
+    inside = ((points[layout.x] >= x_min) & (points[layout.x] < x_max)
+              & (points[layout.y] >= y_min) & (points[layout.y] < y_max))
     points, times = points[:, inside], times[inside]
 
     # Must match the GaussianLSS BEV label layout, or the radar map is
@@ -171,8 +183,8 @@ def rasterize(points, times, bounds, resolution):
     # and data/transforms.py draws with draw_polygon(pts[1], pts[0]), i.e. rows
     # first. Both axes decrease with the metric coordinate: x forward is up the
     # image, y left is left.
-    row = ((x_max - points[X]) / resolution).astype(np.int64)
-    col = ((y_max - points[Y]) / resolution).astype(np.int64)
+    row = ((x_max - points[layout.x]) / resolution).astype(np.int64)
+    col = ((y_max - points[layout.y]) / resolution).astype(np.int64)
     np.clip(row, 0, H - 1, out=row)
     np.clip(col, 0, W - 1, out=col)
     flat = row * W + col
@@ -191,7 +203,7 @@ def rasterize(points, times, bounds, resolution):
     # max RCS: start below the physical floor (inspect_radar.py saw -4 dBsm) so
     # negative-RCS cells are not clamped to 0 and mistaken for empty.
     rcs = np.full(n_cells, -np.inf)
-    np.maximum.at(rcs, flat, points[RCS])
+    np.maximum.at(rcs, flat, points[layout.rcs])
     rcs = np.where(occupied, rcs, 0.0)
 
     # min time lag: age of the freshest return in the cell.
@@ -199,7 +211,7 @@ def rasterize(points, times, bounds, resolution):
     np.minimum.at(lag, flat, times)
     lag = np.where(occupied, lag, 0.0)
 
-    bev = np.stack([count, rcs, mean_of(VX_COMP), mean_of(VY_COMP), lag])
+    bev = np.stack([count, rcs, mean_of(layout.vx), mean_of(layout.vy), lag])
     return bev.reshape(-1, H, W).astype(np.float32)
 
 

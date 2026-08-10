@@ -172,3 +172,44 @@ bash /home/hamdy/nuscenes_setup/mount_sweeps.sh
 
 `samples/RADAR_*` (keyframes) are local, so `nsweeps=1` always works — which
 makes this failure mode look like a sweeps bug rather than a mount problem.
+
+---
+
+## 2026-08-10 — Radar precompute cache (W2)
+
+`scripts/precompute_radar.py` writes one file per keyframe beside the existing
+labels:
+
+```
+<labels_dir>/<scene>/radar_<token>.npz   points (5, N) float32, times (N,)
+<labels_dir>/radar_manifest.json         params every file was built with
+```
+
+Accumulation is ~25 `.pcd` reads plus as many devkit lookups per keyframe, which
+is far too slow to repeat in a dataloader worker every epoch.
+
+### Decisions
+
+| Decision | Why | Rejected |
+|---|---|---|
+| **Cache points, not the rasterized grid** | The grid is a lossy projection. Caching it would force a full re-dump per W4 ablation (1 vs 5–7 sweeps, velocity on/off) and would make BEV augmentation impossible, since augmentation must move points *before* they are binned | Caching `(5, 200, 200)` grids — smaller and simpler, but closes both doors |
+| 5-row `CACHE` layout, not the devkit's 18 | 13 rows are unused, and `z` is identically 0 | Storing all 18 — ~3× the disk for nothing |
+| `rasterize(..., layout=)` instead of a second rasterizer | Two implementations would drift, and the grid convention is exactly where a silent transpose hides | A separate `rasterize_cached()` |
+| float32 | Radar position accuracy is metre-scale; float32 is orders past it. Round-trip verified: occupancy bit-identical, averaged channels differ by 2.4e-7 | float64 — double the disk for noise |
+| Keep points outside the 50 m grid | ~40% of returns fall outside, but extent is a config choice and W4 may widen it | Clipping at dump time |
+| Manifest with `nsweeps` + git SHA; refuse to mix | A cache built at a different `nsweeps` is *silently wrong*, not broken — it would just quietly train on stale history | Trusting the filename, or a bare timestamp |
+| Skip existing files unless `--overwrite` | Makes an interrupted trainval dump resumable | Always rebuilding |
+
+### Cost
+
+mini: 404 keyframes in 97 s at 4 workers, 965 points/keyframe, 7 MB. CPU time
+was only 10 s of that 97 — the job is **I/O bound on the external sweeps drive**,
+so worker count helps more than core count suggests. Extrapolating to trainval's
+~34k keyframes: roughly 2.3 h at 4 workers, ~1 h at 8, and ~600 MB. Worth
+starting before it is needed in W5.
+
+### Verification
+
+Cached points rasterize identically to the live devkit path over 25 keyframes —
+occupancy channel bit-identical, all channels within 2.4e-7. Re-run that check
+after any change to `accumulate_sample` or `rasterize`.
