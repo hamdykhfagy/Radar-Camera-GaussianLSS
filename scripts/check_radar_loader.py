@@ -40,6 +40,7 @@ sys.path.insert(0, str(PACKAGE))
 
 from GaussianLSS.data.data_module import DataModule  # noqa: E402
 from GaussianLSS.data.transforms import LoadDataTransform  # noqa: E402
+from test_radar_grid import run_all as grid_checks  # noqa: E402
 
 TOLERANCE_M = 2.0
 
@@ -122,6 +123,11 @@ def main():
             failures.append(name)
 
     print(f'{args.version} | {args.batches} batches x {args.batch_size} | radar loader checks\n')
+
+    # --- grid convention, before any data is touched -------------------------
+    # Cheap, deterministic, and localizes an axis error instead of just reporting
+    # that alignment is poor. Run first so a transposed grid is named as such.
+    failures.extend(grid_checks())
 
     # --- shape, dtype, finiteness -------------------------------------------
     cfg_on = build_config(args, radar={'enabled': True, 'nsweeps': 5, 'normalize': True})

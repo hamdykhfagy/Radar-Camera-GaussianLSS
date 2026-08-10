@@ -377,6 +377,40 @@ runs of returns along walls and barriers, with vehicle clusters among them. Rada
 sees far more than vehicles, and the fusion model's job is to pick the vehicles
 out.
 
+### Mechanical grid assertions
+
+`scripts/test_radar_grid.py` — deterministic, needs no nuScenes, runs in
+milliseconds, and is run first by `check_radar_loader.py`.
+
+Grid orientation is the most expensive bug available in W2: a transposed or
+flipped radar map is invisible in the loss and costs a full run to find. The
+overlays and the null-based alignment check *would* catch it, but only
+statistically, only after loading real data, and only by reporting "alignment is
+poor" rather than naming the axis.
+
+| Check | What it pins down |
+|---|---|
+| `convention` | 9 probe points must land on the cell **`get_view_matrix` would give**, not on arithmetic I derived by hand. Ties the rasterizer to the model's own convention, so either side drifting fails |
+| `known` | Explicit indices for canonical points — a matching pair of conventions drifting the *same* wrong way would still pass `convention` |
+| `aggregate` | count / max / mean / mean / min, on four points sharing one cell |
+| `bounds` | Out-of-grid points dropped, not wrapped or clamped; interval half-open `[min, max)` |
+| `normalize` | Empty cells stay 0 in every channel; signs and finiteness preserved |
+
+**Mutation-tested**, because a check that cannot fail proves nothing. Each
+classic bug was injected and the suite confirmed to catch it:
+
+| Injected bug | Caught by |
+|---|---|
+| x/y transposed | `convention`, `known` |
+| rows flipped (forward↔backward) | `convention`, `known` |
+| cols flipped (left↔right) | `convention`, `known` |
+| resolution 0.5 → 1.0 (a transcribed constant drifting) | `convention`, `known` |
+| RCS aggregation changed | `aggregate` |
+
+Writing the suite immediately caught a real defect in its own first draft — the
+test built CACHE-layout points while letting `rasterize` default to `DEVKIT`,
+which indexes row 5 of a 5-row array. That is the class of error it exists for.
+
 ### W2 exit criteria, from the project plan
 
 > Done when: the dataloader yields aligned (camera, radar-BEV, GT) tensors and
