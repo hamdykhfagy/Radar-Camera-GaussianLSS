@@ -166,6 +166,7 @@ class NuScenesDataset(torch.utils.data.Dataset):
             'pose': world_from_egolidarflat.tolist(),
             'pose_inverse': egolidarflat_from_world.tolist(),
             'lidar_record': egolidar,
+            'cam_ids': list(camera_rig),
             'intrinsics': intrinsics,
             'extrinsics': extrinsics,
             'images': images,

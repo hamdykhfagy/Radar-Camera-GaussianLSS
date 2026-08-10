@@ -21,8 +21,10 @@ class DataModule(pl.LightningDataModule):
 
         loader_config = dict(self.loader_config)
 
+        # torch rejects a non-None prefetch_factor when there is no worker to
+        # prefetch with, so num_workers=0 needs it cleared, not set.
         if loader_config['num_workers'] == 0:
-            loader_config['prefetch_factor'] = 2
+            loader_config['prefetch_factor'] = None
 
         batch_size = loader_config[f"{stage}_batch_size"]
         del loader_config["train_batch_size"]

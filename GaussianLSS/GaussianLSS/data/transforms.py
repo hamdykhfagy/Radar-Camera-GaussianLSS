@@ -1,3 +1,4 @@
+import json
 import pathlib
 
 import torch
@@ -6,6 +7,8 @@ import numpy as np
 from skimage.draw import polygon as draw_polygon
 
 from PIL import Image
+
+from .radar import CACHE, MANIFEST, bounds_from_bev_config, rasterize
 from .common import INTERPOLATION, sincos2quaternion
 from .augmentations import RandomTransformImage, RandomTransformationBev
 from nuscenes.utils.data_classes import Box
@@ -111,6 +114,7 @@ class LoadDataTransform(torchvision.transforms.ToTensor):
                 vehicle=False,
                 ped=False,
                 map_layers=[],
+                radar=None,
                 **kwargs
         ):
         super().__init__()
@@ -127,7 +131,7 @@ class LoadDataTransform(torchvision.transforms.ToTensor):
         self.vehicle = vehicle
         self.ped = ped
         self.map_layers = map_layers
-
+        self.radar = radar
         self.training = training
         self.augment_img = RandomTransformImage(img_params, training) if augment_img else None
         self.augment_bev = RandomTransformationBev(bev_aug_conf, training) if augment_bev else None
@@ -136,6 +140,8 @@ class LoadDataTransform(torchvision.transforms.ToTensor):
 
         if len(self.map_layers) > 0:
             self._init_map()
+        if self.radar and self.radar['enabled']:
+            self._init_radar()
     
     def _init_map(self):
         from nuscenes.map_expansion.map_api import NuScenesMap
@@ -144,6 +150,37 @@ class LoadDataTransform(torchvision.transforms.ToTensor):
         self.nusc_map = {}
         for map_name in nusc_map_name:
             self.nusc_map[map_name] = NuScenesMap(dataroot=self.dataset_dir, map_name=map_name)
+
+    def _init_radar(self):
+        """Validate the precomputed cache and size the grid it rasterizes to.
+
+        Deliberately loud, and at construction rather than on the first batch: a
+        cache built with a different nsweeps is silently *wrong* rather than
+        broken, and would train on the wrong sweep history for a full run before
+        anyone noticed.
+        """
+        manifest_path = self.labels_dir / MANIFEST
+
+        if not manifest_path.exists():
+            raise FileNotFoundError(
+                f"No radar cache at {manifest_path}. Run scripts/precompute_radar.py first.")
+
+        manifest = json.loads(manifest_path.read_text())
+
+        if manifest['nsweeps'] != self.radar['nsweeps']:
+            raise ValueError(
+                f"radar cache was built with nsweeps={manifest['nsweeps']}, but the config asks "
+                f"for {self.radar['nsweeps']}. Rebuild with "
+                f"scripts/precompute_radar.py --nsweeps {self.radar['nsweeps']} --overwrite.")
+
+        if not manifest.get('complete', False):
+            raise ValueError(
+                f"radar cache at {manifest_path} is incomplete "
+                f"({len(manifest.get('failed_scenes', []))} scene(s) failed). "
+                "Re-run scripts/precompute_radar.py to retry them.")
+
+        self.radar_bounds, self.radar_resolution = bounds_from_bev_config(self.bev)
+
 
     def get_cameras(self, sample: Sample, h, w, top_crop):
         """
@@ -178,7 +215,9 @@ class LoadDataTransform(torchvision.transforms.ToTensor):
                 intrinsics.append(torch.tensor(I))
 
         result = {
-            'cam_idx': torch.LongTensor(sample.cam_ids),
+            # Labels generated before cam_ids was recorded do not carry it; the
+            # rig is stored in self.CAMERAS order, so positional indices match.
+            'cam_idx': torch.LongTensor(sample.get('cam_ids', list(range(len(sample.images))))),
             'image': torch.stack(images, 0),
         }
 
@@ -186,6 +225,9 @@ class LoadDataTransform(torchvision.transforms.ToTensor):
         if not self.split_intrin_extrin:
             sensor = {
                 'lidar2img': torch.stack(lidar2img, 0),
+                # __call__ post-multiplies extrinsics by bev_augm, and
+                # get_cameras_augm returns them, so this branch must too.
+                'extrinsics': torch.tensor(np.float32(sample.extrinsics)),
             }
         else:
             sensor = {
@@ -354,7 +396,16 @@ class LoadDataTransform(torchvision.transforms.ToTensor):
         result = {self.map_layers[i]: self.to_tensor(255 * np.flipud(m)[..., None]) for i, m in enumerate(map_mask)}
         return result
     
-    
+    def get_radar(self, sample: Sample, bev_augm):
+        scene_dir = self.labels_dir / sample.scene
+        cached = np.load((scene_dir / f'radar_{sample.token}.npz'))
+        points, times = cached['points'], cached['times']
+        # TODO(W2 step 5): apply bev_augm to points here, before binning. Until
+        # then the radar is misaligned with the GT on augmented (training)
+        # samples -- correct for val, which draws no augmentation.
+        bev = rasterize(points, times, self.radar_bounds, self.radar_resolution, layout=CACHE)
+        return {'radar': torch.from_numpy(bev)}
+
     def __call__(self, batch):
         if not isinstance(batch, Sample):
             batch = Sample(**batch)
@@ -371,7 +422,9 @@ class LoadDataTransform(torchvision.transforms.ToTensor):
             result.update(get_cameras(batch, **self.image_config))
 
         if self.bev:
-            bev_augm = self.augment_bev() if self.augment_bev else np.eye(4) 
+            # float32 to match RandomTransformationBev, which returns float32 in
+            # both its branches -- a float64 identity breaks the extrinsics matmul.
+            bev_augm = self.augment_bev() if self.augment_bev else np.eye(4, dtype=np.float32)
             
             if self.vehicle:
                 bev, center, offset, visibility = self.get_bev_from_gtbbox(batch, bev_augm, mode='vehicle')
@@ -390,6 +443,9 @@ class LoadDataTransform(torchvision.transforms.ToTensor):
             if len(self.map_layers) > 0:
                 gt_map = self.get_map(batch, bev_augm)
                 result.update(gt_map)
+
+            if self.radar and self.radar['enabled']:
+                result.update(self.get_radar(batch, bev_augm))
                 
             bev_augm = torch.from_numpy(bev_augm)
             result['extrinsics'] = result['extrinsics'] @ bev_augm

@@ -18,6 +18,13 @@ bev:
   w_meters: 100.0
   offset: 0.0
 
+# radar branch (W2). Off by default so the camera-only baseline is unchanged.
+# Rasterized onto the `bev` grid above from the cache written by
+# scripts/precompute_radar.py; nsweeps is checked against that cache's manifest.
+radar:
+  enabled: False
+  nsweeps: 5
+
 # input parameters (not used in label generation)
 image:
   h: 224 # 224

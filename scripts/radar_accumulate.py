@@ -1,13 +1,21 @@
 """
 W2: multi-sweep radar accumulation with ego-motion compensation.
 """
-import argparse
 import os.path as osp
-from collections import namedtuple
+import sys
+from pathlib import Path
 
 import numpy as np
 from nuscenes.nuscenes import NuScenes, Quaternion
 from nuscenes.utils.data_classes import RadarPointCloud
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'GaussianLSS'))
+
+# The grid convention lives in the package, because the dataloader needs it at
+# training time. Re-exported here so the scripts can keep importing one module.
+from GaussianLSS.data.radar import (  # noqa: E402,F401
+    CACHE, CACHE_ROWS, DEVKIT, RCS, VX_COMP, VY_COMP, X, Y, Z, Layout, rasterize,
+)
 
 RADARS = [
     'RADAR_FRONT',
@@ -16,20 +24,6 @@ RADARS = [
     'RADAR_BACK_LEFT',
     'RADAR_BACK_RIGHT',
 ]
-
-# Row indices into the (18, N) radar array. See inspect_radar.py for meanings.
-X, Y, Z = 0, 1, 2
-RCS = 5
-VX_COMP, VY_COMP = 8, 9
-
-# Which row holds what. The devkit's 18-row array and the 5-row cache written by
-# precompute_radar.py carry the same quantities at different offsets, so
-# rasterize() takes the layout rather than growing a second implementation that
-# could drift from this one.
-Layout = namedtuple('Layout', 'x y rcs vx vy')
-DEVKIT = Layout(x=X, y=Y, rcs=RCS, vx=VX_COMP, vy=VY_COMP)
-CACHE = Layout(x=0, y=1, rcs=2, vx=3, vy=4)
-CACHE_ROWS = [X, Y, RCS, VX_COMP, VY_COMP]   # devkit rows to keep, in CACHE order
 
 
 def sweep_to_ego(nusc, sd_token, ref_ego_pose, flat=True):
@@ -141,79 +135,6 @@ def accumulate_sample(nusc, sample, nsweeps=5, filtered=True, flat=True):
         all_points.append(points)
         all_times.append(times)
     return np.hstack(all_points), np.hstack(all_times)
-
-
-def rasterize(points, times, bounds, resolution, layout=DEVKIT):
-    """Scatter ego-frame points into a BEV feature grid (the D1 channel set).
-
-    Args:
-        points: (R, N) ego frame, rows addressed via `layout`.
-        times: (N,)
-        layout: which row holds x/y/rcs/vx/vy. DEVKIT for the raw (18, N)
-            devkit array, CACHE for the (5, N) form on disk.
-        bounds: (x_min, x_max, y_min, y_max) in metres, from the GaussianLSS
-            config -- read it, do not hardcode.
-        resolution: metres per cell.
-
-    Channels to emit (decide the final set in DECISIONS.md):
-        0 occupancy   - count or binary hit
-        1 rcs         - max or mean over points in cell
-        2 vx_comp     - mean
-        3 vy_comp     - mean
-        4 time_lag    - min (age of the freshest return in the cell)
-
-    Drop points outside bounds. Decide and record what an empty cell holds
-    (0 vs -1) -- it changes what the network can distinguish.
-
-    Returns:
-        (C, H, W) float32.
-    """
-    x_min, x_max, y_min, y_max = bounds
-    # h/h_meters go with x, w/w_meters with y -- see get_view_matrix.
-    H = int(round((x_max - x_min) / resolution))
-    W = int(round((y_max - y_min) / resolution))
-
-    inside = ((points[layout.x] >= x_min) & (points[layout.x] < x_max)
-              & (points[layout.y] >= y_min) & (points[layout.y] < y_max))
-    points, times = points[:, inside], times[inside]
-
-    # Must match the GaussianLSS BEV label layout, or the radar map is
-    # transposed relative to the GT. data/common.py get_view_matrix gives
-    #     col = w/2 - sw*y ,  row = h/2 - sh*x
-    # and data/transforms.py draws with draw_polygon(pts[1], pts[0]), i.e. rows
-    # first. Both axes decrease with the metric coordinate: x forward is up the
-    # image, y left is left.
-    row = ((x_max - points[layout.x]) / resolution).astype(np.int64)
-    col = ((y_max - points[layout.y]) / resolution).astype(np.int64)
-    np.clip(row, 0, H - 1, out=row)
-    np.clip(col, 0, W - 1, out=col)
-    flat = row * W + col
-    n_cells = H * W
-
-    # bincount handles the many-points-one-cell case that plain assignment
-    # silently drops.
-    count = np.bincount(flat, minlength=n_cells).astype(np.float32)
-    occupied = count > 0
-    safe = np.where(occupied, count, 1.0)   # avoid 0/0; empties overwritten below
-
-    def mean_of(row_idx):
-        total = np.bincount(flat, weights=points[row_idx], minlength=n_cells)
-        return (total / safe) * occupied
-
-    # max RCS: start below the physical floor (inspect_radar.py saw -4 dBsm) so
-    # negative-RCS cells are not clamped to 0 and mistaken for empty.
-    rcs = np.full(n_cells, -np.inf)
-    np.maximum.at(rcs, flat, points[layout.rcs])
-    rcs = np.where(occupied, rcs, 0.0)
-
-    # min time lag: age of the freshest return in the cell.
-    lag = np.full(n_cells, np.inf)
-    np.minimum.at(lag, flat, times)
-    lag = np.where(occupied, lag, 0.0)
-
-    bev = np.stack([count, rcs, mean_of(layout.vx), mean_of(layout.vy), lag])
-    return bev.reshape(-1, H, W).astype(np.float32)
-
 
 def main():
     """Print shapes and occupancy rate for a few keyframes -- proves the pipeline

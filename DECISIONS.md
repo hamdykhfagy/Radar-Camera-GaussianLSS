@@ -213,3 +213,33 @@ starting before it is needed in W5.
 Cached points rasterize identically to the live devkit path over 25 keyframes —
 occupancy channel bit-identical, all channels within 2.4e-7. Re-run that check
 after any change to `accumulate_sample` or `rasterize`.
+
+---
+
+## 2026-08-10 — Upstream dataloader bugs found while wiring radar (W2)
+
+Four defects in the inherited GaussianLSS dataloader, all pre-existing and none
+radar-related. They surfaced because the radar work needed loader configurations
+the original author never used. Recorded because they are upstream behaviour we
+have now deliberately changed, and a reviewer comparing against the original repo
+should know why.
+
+| Where | Bug | Fix |
+|---|---|---|
+| `data_module.py` | `num_workers=0` *set* `prefetch_factor=2`; torch rejects that combination outright, so single-process loading could not run at all | Set `None` |
+| `transforms.py::get_cameras` | Read `sample.cam_ids`, which the generated label JSONs never contained → `KeyError` | Fall back to positional indices; also record `cam_ids` in `nuscenes_dataset.py` so regenerated labels carry the true rig |
+| `transforms.py::get_cameras` | Returned no `extrinsics` when `split_intrin_extrin=False`, but `__call__` immediately does `result['extrinsics'] @ bev_augm` → `KeyError`. `get_cameras_augm` returns them | Return `extrinsics` in that branch too |
+| `transforms.py::__call__` | `bev_augm` fallback was `np.eye(4)` (float64) while `RandomTransformationBev` returns float32 in both branches → dtype error in the matmul | `np.eye(4, dtype=np.float32)` |
+
+The last three are one path: `augment_img=False` was entirely broken, failing at
+three successive points. Only the augmented path was ever exercised, which is why
+this survived — the defaults in `GaussianLSS.yaml` are `augment_img: True`,
+`augment_bev: True`.
+
+**Why this matters beyond tidiness:** W5–W7 want deterministic loading for
+reproducible eval and for the 3-seed finals, and `num_workers=0` plus
+augmentation off is exactly that configuration. Verified all four combinations of
+`num_workers` ∈ {0, 2} × `augment` ∈ {True, False} now yield a batch.
+
+None of these change the augmented training path, so the W1 baseline numbers
+stand.
