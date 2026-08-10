@@ -24,6 +24,7 @@ bev:
 radar:
   enabled: False
   nsweeps: 5
+  normalize: True     # scale channels to comparable magnitudes; see data/radar.py
 
 # input parameters (not used in label generation)
 image:

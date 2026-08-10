@@ -106,6 +106,49 @@ def rasterize(points, times, bounds, resolution, layout=DEVKIT):
     return bev.reshape(-1, H, W).astype(np.float32)
 
 
+# Per-channel scales, chosen so a typical occupied cell lands near O(1). Measured
+# over 1500 cached keyframes of v1.0-trainval at nsweeps=5, occupied cells only:
+#
+#   count  69% are 1, p99 6, max 16      rcs  median 5, p99 27.5, range [-5, 52] dBsm
+#   vx     p1 -5.4, p99 7.9, std 1.6     vy   p99 1.8, std 0.6
+#   lag    median 0.11, max 0.49 s       90% of returns are under 0.5 m/s
+RCS_SCALE = 20.0            # dBsm
+VELOCITY_SCALE = 10.0       # m/s
+COUNT_SCALE = 2.0           # divides log1p(count), whose p99 is 1.95
+SWEEP_PERIOD = 0.1          # s; measured 0.49 s of lag across 5 sweeps
+
+
+def normalize(bev, nsweeps):
+    """Scale the raw channels to comparable magnitudes for the encoder.
+
+    Scaling only -- deliberately no mean subtraction. 99% of the grid is empty,
+    and empty cells hold 0 in every channel; subtracting a mean would give all of
+    them a constant non-zero value that the encoder has to learn to ignore, and
+    would destroy the property that 0 means "no return" (see DECISIONS.md).
+
+    log1p on the count channel because it is evidence-like and long-tailed: the
+    step from 1 return to 2 says far more than 15 to 16.
+
+    Lag is scaled by nsweeps, not a constant, so its distribution stays
+    comparable across the W4 sweep-count ablation instead of shrinking as
+    history shortens.
+
+    Args:
+        bev: (C, H, W) float32 from rasterize(), in physical units.
+        nsweeps: sweeps the cache was built with; sets the lag scale.
+
+    Returns:
+        (C, H, W) float32. Empty cells remain exactly 0 in every channel.
+    """
+    out = np.empty_like(bev)
+    out[0] = np.log1p(bev[0]) / COUNT_SCALE
+    out[1] = bev[1] / RCS_SCALE
+    out[2] = bev[2] / VELOCITY_SCALE
+    out[3] = bev[3] / VELOCITY_SCALE
+    out[4] = bev[4] / (nsweeps * SWEEP_PERIOD)
+    return out
+
+
 def bounds_from_bev_config(bev):
     """(bounds, resolution) for the grid described by the data config's `bev` block.
 

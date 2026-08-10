@@ -294,7 +294,46 @@ mean velocity direction rotates by **exactly 30.00°** relative to the
 positions-only control (−27.27° vs +2.73°; the shared +2.73° is common-mode bias
 from returns entering and leaving the grid under rotation, and cancels).
 
-### Still open
+---
 
-Channel normalization (W2 step 6). The channels are on wildly different scales —
-unbounded count, RCS in dBsm, m/s, seconds — and go into the encoder raw today.
+## 2026-08-10 — Radar channel normalization (W2)
+
+Measured over 1500 cached keyframes of `v1.0-trainval` at `nsweeps=5`, occupied
+cells only:
+
+| channel | min | p1 | median | p99 | max | std |
+|---|---|---|---|---|---|---|
+| count | 1 | 1 | 1 | 6 | 16 | 1.11 |
+| rcs (dBsm) | −5.0 | −4.5 | 5.0 | 27.5 | 52.0 | 7.27 |
+| vx (m/s) | −28.7 | −5.4 | −0.02 | 7.9 | 22.8 | 1.64 |
+| vy (m/s) | −31.7 | −1.8 | 0.00 | 1.8 | 20.5 | 0.57 |
+| lag (s) | −0.04 | −0.03 | 0.11 | 0.34 | 0.49 | 0.11 |
+
+Occupied cells are 0.88% of the grid on average. 69% of occupied cells hold
+exactly one return; 90% of returns are under 0.5 m/s.
+
+Left raw, per-channel std spans **62×** (0.11 for lag vs 7.27 for RCS), so the
+first conv's activations would be dominated by RCS and the lag channel would
+contribute almost nothing.
+
+### Decisions
+
+| Decision | Why | Rejected |
+|---|---|---|
+| **Scale only — no mean subtraction** | 99% of the grid is empty and holds 0. Subtracting a mean gives every empty cell a constant non-zero value the encoder must learn to ignore, and destroys "0 means no return", which is what lets the channel set work without a sentinel | Standardizing to zero mean / unit variance, the reflexive choice |
+| `log1p` on count, then ÷2 | Count is evidence-like and long-tailed: 1→2 returns says far more than 15→16. log1p keeps p99 at 1.95 while the raw max is 16 | Linear ÷6 — workable, but spends most of the range on rare cells |
+| RCS ÷ 20 | Round number near the p99 of 27.5; median lands at 0.25, p99 at 1.4 | Standardizing (breaks the zero invariant); clipping (discards the strong-reflector signal that distinguishes vehicles from clutter) |
+| Velocity ÷ 10 | p99 of \|vx\| is 7.9 m/s; keeps the 90% near-stationary bulk near 0 without crushing the moving tail | Per-component scaling — vx and vy differ in spread, but a shared scale keeps the velocity *vector* undistorted, which matters since direction is the signal |
+| Lag ÷ (nsweeps × 0.1 s) | Scales with history length, so the channel's distribution stays comparable across the W4 sweeps ablation instead of shrinking as history shortens. 0.1 s matches the measured 0.49 s over 5 sweeps | A fixed divisor — would make the 1-sweep and 7-sweep ablation arms differ in channel statistics as well as in content, confounding the comparison |
+| `radar.normalize` config toggle, default True | Keeps raw physical units inspectable for overlays, and makes this an ablation axis if the encoder misbehaves | Hardcoding |
+| `rasterize` stays in physical units; `normalize` is separate | Debug tools, overlays and the alignment checks should see dBsm and m/s, not scaled numbers | Folding the scaling into `rasterize` |
+
+### Result
+
+Per-channel std after scaling: 0.100 – 0.353, a **3.5×** spread instead of 62×.
+All p99 values fall in [0.12, 1.4].
+
+Verified on 3177293 empty cells across 10 batches: **zero** non-zero values in
+any channel, everything finite, and 99.29% of the grid still exactly zero. The
+sentinel-free design survives normalization, which is the property the whole
+channel set depends on.

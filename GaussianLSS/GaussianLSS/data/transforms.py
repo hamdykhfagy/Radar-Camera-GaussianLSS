@@ -8,7 +8,7 @@ from skimage.draw import polygon as draw_polygon
 
 from PIL import Image
 
-from .radar import CACHE, MANIFEST, bounds_from_bev_config, rasterize
+from .radar import CACHE, MANIFEST, bounds_from_bev_config, normalize, rasterize
 from .common import INTERPOLATION, sincos2quaternion
 from .augmentations import RandomTransformImage, RandomTransformationBev
 from nuscenes.utils.data_classes import Box
@@ -419,6 +419,8 @@ class LoadDataTransform(torchvision.transforms.ToTensor):
         points[[CACHE.vx, CACHE.vy]] = (bev_augm[:3, :3].T @ velocity)[:2]
 
         bev = rasterize(points, times, self.radar_bounds, self.radar_resolution, layout=CACHE)
+        if self.radar.get('normalize', True):
+            bev = normalize(bev, self.radar['nsweeps'])
         return {'radar': torch.from_numpy(bev)}
 
     def __call__(self, batch):
