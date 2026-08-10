@@ -112,9 +112,12 @@ def bounds_from_bev_config(bev):
     Derived from the same numbers get_view_matrix uses, so the radar channels and
     the GT labels cannot disagree about extent or resolution.
     """
-    if not isinstance(bev, dict):
+    # Duck-typed rather than isinstance(dict): the data config arrives as an
+    # OmegaConf DictConfig, and LoadDataTransform's `bev` defaults to a bool when
+    # no block is passed.
+    if isinstance(bev, bool) or not hasattr(bev, 'get'):
         raise TypeError(
-            f'radar needs the bev config dict to size its grid, got {type(bev).__name__}. '
+            f'radar needs the bev config block to size its grid, got {type(bev).__name__}. '
             'Check that the data config still carries a `bev:` block.')
 
     h, w = bev['h'], bev['w']
