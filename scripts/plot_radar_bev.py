@@ -12,6 +12,7 @@ from nuscenes.nuscenes import NuScenes
 from pyquaternion import Quaternion
 
 from radar_accumulate import accumulate_sample, rasterize, X, Y, VX_COMP, VY_COMP
+from GaussianLSS.data.radar import grid_from_config
 
 # Below this the return is ego-motion-compensated to a standstill; ~90% of
 # points sit here (see inspect_radar.py), so arrows are drawn only above it.
@@ -22,9 +23,9 @@ MOVING_MPS = 0.5
 CAMERA_RING = ['CAM_FRONT_LEFT', 'CAM_FRONT', 'CAM_FRONT_RIGHT',
                'CAM_BACK_RIGHT', 'CAM_BACK', 'CAM_BACK_LEFT']
 
-# BEV grid from config/data/nuscenes.yaml: 200x200 cells over 100x100 m, ego centred.
-BOUNDS = (-50.0, 50.0, -50.0, 50.0)
-RESOLUTION = 0.5
+# BEV grid read from config/data/nuscenes.yaml, never transcribed -- a copied
+# constant that drifts from the model's grid would make this plot lie.
+BOUNDS, RESOLUTION = grid_from_config()
 
 
 def gt_vehicle_footprints(nusc, sample, ref_pose):

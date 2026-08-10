@@ -33,6 +33,7 @@ from scipy.ndimage import distance_transform_edt
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / 'GaussianLSS'))
 
+from GaussianLSS.data.radar import grid_from_config  # noqa: E402
 from GaussianLSS.data.transforms import LoadDataTransform, Sample  # noqa: E402
 from radar_accumulate import X, Y, accumulate_sample  # noqa: E402
 
@@ -134,8 +135,13 @@ def main():
     parser.add_argument('--labels-dir', default=str(REPO / 'GaussianLSS/data/nuscenes/labels'))
     parser.add_argument('--nsamples', type=int, default=20)
     parser.add_argument('--nsweeps', type=int, default=5)
-    parser.add_argument('--extent', type=float, default=50.0, help='half-extent in metres')
-    parser.add_argument('--resolution', type=float, default=0.5)
+    # Default to the model's own grid rather than a transcribed constant; the
+    # overrides exist for probing, not for normal use.
+    default_bounds, default_resolution = grid_from_config()
+    parser.add_argument('--extent', type=float, default=default_bounds[1],
+                        help='half-extent in metres (default: from the data config)')
+    parser.add_argument('--resolution', type=float, default=default_resolution,
+                        help='metres per cell (default: from the data config)')
     parser.add_argument('--tolerance', type=float, default=2.0,
                         help='metres; radar position error is metre-scale, so "near" matters as much as "inside"')
     parser.add_argument('--no-flat', dest='flat', action='store_false',

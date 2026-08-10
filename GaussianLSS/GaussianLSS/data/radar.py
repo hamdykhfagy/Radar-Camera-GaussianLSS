@@ -13,10 +13,14 @@ be free to disagree about which axis is which, and a transposed radar grid is
 invisible in the loss.
 """
 from collections import namedtuple
+from pathlib import Path
 
 import numpy as np
 
 MANIFEST = 'radar_manifest.json'
+
+# config/data/nuscenes.yaml, relative to this file: <pkg_root>/GaussianLSS/data/radar.py
+DATA_CONFIG = Path(__file__).resolve().parents[2] / 'config' / 'data' / 'nuscenes.yaml'
 
 # Row indices into the (18, N) devkit radar array. See scripts/inspect_radar.py.
 X, Y, Z = 0, 1, 2
@@ -147,6 +151,32 @@ def normalize(bev, nsweeps):
     out[3] = bev[3] / VELOCITY_SCALE
     out[4] = bev[4] / (nsweeps * SWEEP_PERIOD)
     return out
+
+
+def bev_config(path=DATA_CONFIG):
+    """The `bev` block from the data config, for code outside the Hydra app.
+
+    Scripts must not transcribe the extent and resolution. A copied constant
+    that drifts from the model's grid is the most expensive bug available in
+    this part of the project: every verification tool would keep passing while
+    measuring a different grid than the one being trained on.
+
+    The dataloader gets `bev` handed to it by Hydra and does not need this; it
+    exists so the standalone scripts read the same numbers.
+    """
+    import yaml
+
+    if not path.exists():
+        raise FileNotFoundError(f'data config not found at {path}')
+    config = yaml.safe_load(path.read_text())
+    if 'bev' not in config:
+        raise KeyError(f'{path} has no `bev:` block')
+    return config['bev']
+
+
+def grid_from_config(path=DATA_CONFIG):
+    """(bounds, resolution) for the model's BEV grid. See bev_config()."""
+    return bounds_from_bev_config(bev_config(path))
 
 
 def bounds_from_bev_config(bev):

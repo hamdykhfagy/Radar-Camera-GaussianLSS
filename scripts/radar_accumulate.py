@@ -14,7 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'GaussianLSS'))
 # The grid convention lives in the package, because the dataloader needs it at
 # training time. Re-exported here so the scripts can keep importing one module.
 from GaussianLSS.data.radar import (  # noqa: E402,F401
-    CACHE, CACHE_ROWS, DEVKIT, RCS, VX_COMP, VY_COMP, X, Y, Z, Layout, rasterize,
+    CACHE, CACHE_ROWS, DEVKIT, RCS, VX_COMP, VY_COMP, X, Y, Z, Layout,
+    grid_from_config, rasterize,
 )
 
 RADARS = [
@@ -147,7 +148,7 @@ def main():
     samples = nusc.sample[:5]
     for s_i, sample in enumerate(samples):
         points, times = accumulate_sample(nusc, sample, nsweeps=5, filtered=True)
-        bev = rasterize(points, times, (-50.0, 50.0, -50.0, 50.0), 0.5)
+        bev = rasterize(points, times, *grid_from_config())
         occ = bev[0]
         print(f'sample {s_i} | N={points.shape[1]:5d} | '
             f'occ {(occ > 0).sum():5d} cells ({(occ > 0).mean():.2%}), '

@@ -411,6 +411,27 @@ Writing the suite immediately caught a real defect in its own first draft — th
 test built CACHE-layout points while letting `rasterize` default to `DEVKIT`,
 which indexes row 5 of a 5-row array. That is the class of error it exists for.
 
+### One source of truth for the grid
+
+`radar.bev_config()` / `grid_from_config()` read the `bev` block from
+`config/data/nuscenes.yaml`. **No script transcribes the extent or resolution.**
+
+A copied constant that drifts from the model's grid is the most expensive bug
+available in this part of the project: every verification tool keeps passing
+while measuring a different grid than the one being trained on. Four files
+carried their own copy — `radar_accumulate.py`, `plot_radar_bev.py`,
+`check_radar_alignment.py`, and `test_radar_grid.py` itself, which is the one
+that mattered most, since a test suite holding its own copy of the thing it
+verifies cannot detect that thing changing.
+
+The dataloader never uses these helpers; Hydra hands it `bev` directly. They
+exist so the standalone scripts read the same numbers.
+
+Probe coordinates inside `test_radar_grid.py` are expressed as fractions of the
+extent for the same reason. Verified by temporarily switching the config to a
+128×128 grid over 64 m: the whole suite passes unmodified on both grids, and the
+mutation tests still catch a transposition, a row flip and a drifted resolution.
+
 ### W2 exit criteria, from the project plan
 
 > Done when: the dataloader yields aligned (camera, radar-BEV, GT) tensors and

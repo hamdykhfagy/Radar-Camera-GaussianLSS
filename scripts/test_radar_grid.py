@@ -27,12 +27,14 @@ PACKAGE = Path(__file__).resolve().parent.parent / 'GaussianLSS'
 sys.path.insert(0, str(PACKAGE))
 
 from GaussianLSS.data.common import get_view_matrix  # noqa: E402
-from GaussianLSS.data.radar import CACHE, normalize, rasterize  # noqa: E402
+from GaussianLSS.data.radar import (  # noqa: E402
+    CACHE, bev_config, bounds_from_bev_config, normalize, rasterize,
+)
 
-# The grid the model uses, from config/data/nuscenes.yaml.
-BEV = dict(h=200, w=200, h_meters=100.0, w_meters=100.0, offset=0.0)
-BOUNDS = (-BEV['h_meters'] / 2, BEV['h_meters'] / 2, -BEV['w_meters'] / 2, BEV['w_meters'] / 2)
-RESOLUTION = BEV['h_meters'] / BEV['h']
+# Read from config/data/nuscenes.yaml, never transcribed: this suite exists to
+# catch the grid drifting, so it must not carry its own copy of the grid.
+BEV = bev_config()
+BOUNDS, RESOLUTION = bounds_from_bev_config(BEV)
 
 
 def make_points(xy, rcs=10.0, vx=0.0, vy=0.0):
@@ -69,8 +71,13 @@ def model_cell(x, y):
 
 def check_grid_convention():
     """rasterize() must land on the same cell the GT rendering path would."""
-    probes = [(10, 0), (0, 10), (10, 20), (-30, 0), (0, -25),
-              (33.3, -12.7), (-1.25, 44.9), (49.9, 49.9), (-50.0, -50.0)]
+    # Fractions of the extent, not metres: the grid is read from the config, so
+    # the probes have to scale with it or a legitimate config change fails here
+    # for the wrong reason.
+    x_min, x_max, y_min, y_max = BOUNDS
+    fractions = [(0.2, 0.0), (0.0, 0.2), (0.2, 0.4), (-0.6, 0.0), (0.0, -0.5),
+                 (0.666, -0.254), (-0.025, 0.898), (0.999, 0.999), (-1.0, -1.0)]
+    probes = [(fx * x_max, fy * y_max) for fx, fy in fractions]
     bad = [(x, y, occupied_cell(x, y), model_cell(x, y))
            for x, y in probes if occupied_cell(x, y) != model_cell(x, y)]
     detail = ('all agree' if not bad else
@@ -85,15 +92,25 @@ def check_known_cells():
     same wrong way it would still pass. These constants are derived from the
     physical meaning: x is forward, y is left, and both decrease down/right.
     """
-    centre = BEV['h'] // 2
-    cases = {
-        (10, 0): (80, 100),        # 10 m ahead: same column, 20 rows up
-        (0, 10): (100, 80),        # 10 m left: same row, 20 cols left
-        (10, 20): (80, 60),        # asymmetric -- catches an x/y transposition
-        (-30, 0): (160, 100),      # behind the ego
-    }
-    bad = [(xy, occupied_cell(*xy), want) for xy, want in cases.items()
-           if occupied_cell(*xy) != want]
+    # Written out from the physical convention -- x forward, y left, both
+    # decreasing down and right -- rather than copied from rasterize() or
+    # get_view_matrix. Scaled by the config so a deliberate grid change does not
+    # produce a spurious failure, while a resolution that drifts inside
+    # rasterize() still does.
+    rows_per_m = BEV['h'] / BEV['h_meters']
+    cols_per_m = BEV['w'] / BEV['w_meters']
+    centre_row, centre_col = BEV['h'] / 2, BEV['w'] / 2
+    expect = lambda x, y: (int(centre_row - x * rows_per_m),   # noqa: E731
+                           int(centre_col - y * cols_per_m))
+
+    x_max, y_max = BOUNDS[1], BOUNDS[3]
+    probes = [(0.2 * x_max, 0.0),          # straight ahead: same column, further up
+              (0.0, 0.2 * y_max),          # to the left: same row, further left
+              (0.2 * x_max, 0.4 * y_max),  # asymmetric -- catches an x/y transposition
+              (-0.6 * x_max, 0.0)]         # behind the ego
+    bad = [(xy, occupied_cell(*xy), expect(*xy)) for xy in probes
+           if occupied_cell(*xy) != expect(*xy)]
+    centre = centre_row
 
     # Semantics, stated separately from the arithmetic.
     forward_row, _ = occupied_cell(10, 0)
@@ -130,12 +147,13 @@ def check_aggregation():
 
 def check_out_of_bounds():
     """Points beyond the grid are dropped, not wrapped or clamped onto an edge."""
-    far = make_points([(80.0, 0.0), (0.0, -120.0), (-51.0, 0.0)])
+    x_min, x_max, y_min, y_max = BOUNDS
+    far = make_points([(x_max * 1.6, 0.0), (0.0, y_min * 2.4), (x_min - RESOLUTION, 0.0)])
     bev = rasterize(far, np.zeros(3, dtype=np.float32), BOUNDS, RESOLUTION, layout=CACHE)
     empty = not bev[0].any()
     # x_max itself is excluded (half-open interval), x_min included.
-    hi = rasterize(make_points([(50.0, 0.0)]), np.zeros(1, dtype=np.float32), BOUNDS, RESOLUTION, layout=CACHE)
-    lo = rasterize(make_points([(-50.0, 0.0)]), np.zeros(1, dtype=np.float32), BOUNDS, RESOLUTION, layout=CACHE)
+    hi = rasterize(make_points([(x_max, 0.0)]), np.zeros(1, dtype=np.float32), BOUNDS, RESOLUTION, layout=CACHE)
+    lo = rasterize(make_points([(x_min, 0.0)]), np.zeros(1, dtype=np.float32), BOUNDS, RESOLUTION, layout=CACHE)
     ok = empty and not hi[0].any() and lo[0].sum() == 1
     return ok, ('3 far points dropped; bounds half-open [min, max)' if ok else
                 f'far kept {bev[0].sum():.0f}, x_max kept {hi[0].sum():.0f}, '
