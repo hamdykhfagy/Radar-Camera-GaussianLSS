@@ -11,14 +11,17 @@ def get_data(
     split,
     version,
     image=None,                         # image config
+    stage='val',
     **dataset_kwargs
 ):
     out = []
     dataset_dir = Path(dataset_dir)
     labels_dir = Path(labels_dir)
 
-    # Override augment if not training
-    training = True if split == 'train' else False
+    # Override augment if not training. Keyed on stage rather than the split
+    # name: 'mini_train', or any custom train subset, is still training, and
+    # matching on 'train' would silently disable augmentation for them.
+    training = stage == 'train'
     transform = LoadDataTransform(dataset_dir, labels_dir, image, training=training, **dataset_kwargs)
 
     # Format the split name (only add prefix if not already prefixed)

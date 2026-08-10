@@ -12,7 +12,10 @@ class DataModule(pl.LightningDataModule):
         self.loader_config = loader_config
 
     def get_split(self, split, *, stage='val', loader=True, shuffle=False):
-        datasets = self.get_data(split=split, **self.data_config)
+        # stage, not the split's name, decides whether augmentation is on: a
+        # custom train split (an overfit subset, an ablation slice) is still
+        # training.
+        datasets = self.get_data(split=split, stage=stage, **self.data_config)
 
         if not loader:
             return datasets
