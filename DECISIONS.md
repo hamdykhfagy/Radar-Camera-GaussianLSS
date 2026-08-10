@@ -243,3 +243,58 @@ augmentation off is exactly that configuration. Verified all four combinations o
 
 None of these change the augmented training path, so the W1 baseline numbers
 stand.
+
+---
+
+## 2026-08-10 — Radar in the dataloader, and BEV augmentation (W2)
+
+`data.radar.enabled` (default `False`) makes `LoadDataTransform` load the cached
+points and rasterize them onto the grid described by the config's own `bev`
+block. Camera-only tensors are bit-identical with radar on, so "the only
+difference is radar" is literally true and the W1 baseline still applies.
+
+### Decisions
+
+| Decision | Why | Rejected |
+|---|---|---|
+| Grid convention moved to `GaussianLSS/data/radar.py` | The dataloader reads it at training time, so the package must not import from the repo's `scripts/`; that breaks on an installed package, which is what W5's rented box will have | Importing `scripts.radar_accumulate` from `transforms.py` — does not even resolve, since training runs with `GaussianLSS/` as cwd and there is a *different* `scripts/` there |
+| `radar` block under `data:`, not top level | `common.py` forwards only `cfg.data` into the transform. A top-level block silently never arrives, and radar stays off no matter what the config says | Top-level `radar:` in `config.yaml` |
+| Validate in `_init_radar`, at construction | A cache built at a different `nsweeps` is silently wrong, not broken: it would train a whole run on the wrong sweep history | Checking lazily on first batch, or not at all |
+| Bounds from the `bev` config via `bounds_from_bev_config` | Same numbers `get_view_matrix` uses, so radar and GT cannot disagree about extent or resolution | Hardcoding ±50 m / 0.5 m, as the exploration scripts did |
+| Refuse non-zero `bev.offset` and non-square cells | `rasterize` assumes a centred grid; an offset grid would shift GT but not radar | Silently rasterizing anyway |
+| Radar augmented via `_prepare_augmented_boxes` | The GT boxes go through that exact helper, including its `[-1, -1, 1]` translation flip and translate-then-rotate order. Re-deriving it is a coin flip | Hand-written inverse transform |
+| Velocities rotated by the `bev_augm` 3×3 block | `vx_comp`/`vy_comp` are ego-frame *vectors*; a yaw rotates them. A box corner has no direction, so the GT path needs no equivalent and offers no template | Transforming positions only — leaves the velocity channels pointing in a stale direction on every training sample |
+
+### Why BEV augmentation was the real risk
+
+`bev_aug_conf: [30., 20., 0., 20., 0., 0.]` draws a **±30 m / ±20 m translation
+and ±20° yaw per training sample**, applied to the GT boxes (inverse) and the
+camera extrinsics (forward). It is train-only; val always draws identity.
+
+Radar is cached in the ego frame, so it must move too. Unaugmented radar against
+augmented GT is not a subtle error — 30 m is nearly a third of the 100 m grid,
+and the offset is *different every sample*, so there is no consistent mapping to
+learn. The network's optimal response is to ignore the radar channels entirely,
+and the symptom would be "radar didn't help" after a full rented-GPU run.
+
+**Measured on mini train, occupied radar cells vs GT vehicle cells:**
+
+| Condition | inside GT | within 2 m | shuffle null |
+|---|---|---|---|
+| `augment_bev=False` | 12.2% | 21.9% | 1.8% / 6.8% |
+| `augment_bev=True`, radar augmented | 10.2% | 18.9% | 1.5% / 5.9% |
+| `augment_bev=True`, **radar not augmented** | **2.1%** | 7.5% | 1.8% / 6.6% |
+
+The third row is the bug, reproduced deliberately: alignment collapses to the
+null. That the control collapses is what makes the second row evidence rather
+than a hopeful number.
+
+Velocity rotation checked separately with a pure 30° yaw over 958 moving returns:
+mean velocity direction rotates by **exactly 30.00°** relative to the
+positions-only control (−27.27° vs +2.73°; the shared +2.73° is common-mode bias
+from returns entering and leaving the grid under rotation, and cancels).
+
+### Still open
+
+Channel normalization (W2 step 6). The channels are on wildly different scales —
+unbounded count, RCS in dBsm, m/s, seconds — and go into the encoder raw today.

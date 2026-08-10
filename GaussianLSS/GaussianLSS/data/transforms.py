@@ -399,10 +399,25 @@ class LoadDataTransform(torchvision.transforms.ToTensor):
     def get_radar(self, sample: Sample, bev_augm):
         scene_dir = self.labels_dir / sample.scene
         cached = np.load((scene_dir / f'radar_{sample.token}.npz'))
-        points, times = cached['points'], cached['times']
-        # TODO(W2 step 5): apply bev_augm to points here, before binning. Until
-        # then the radar is misaligned with the GT on augmented (training)
-        # samples -- correct for val, which draws no augmentation.
+        points, times = cached['points'].copy(), cached['times']
+        n = points.shape[1]
+
+        # Move the returns into the augmented frame *before* binning -- this is
+        # why the cache stores points and not a grid. The GT boxes go through
+        # this same helper, so radar and labels cannot disagree about what
+        # bev_augm means, including its [-1, -1, 1] translation flip.
+        xyz = np.ones((4, n), dtype=np.float32)
+        xyz[:2] = points[[CACHE.x, CACHE.y]]
+        xyz[2] = 0.0        # radar reports no elevation; see DECISIONS.md
+        points[[CACHE.x, CACHE.y]] = self._prepare_augmented_boxes(bev_augm, xyz)[:2]
+
+        # vx/vy are ego-frame *vectors*, so the yaw in bev_augm rotates them too.
+        # A box corner has no direction and needs no equivalent; radar does.
+        # Translation does not apply to a free vector, so only the 3x3 block.
+        velocity = np.zeros((3, n), dtype=np.float32)
+        velocity[:2] = points[[CACHE.vx, CACHE.vy]]
+        points[[CACHE.vx, CACHE.vy]] = (bev_augm[:3, :3].T @ velocity)[:2]
+
         bev = rasterize(points, times, self.radar_bounds, self.radar_resolution, layout=CACHE)
         return {'radar': torch.from_numpy(bev)}
 
