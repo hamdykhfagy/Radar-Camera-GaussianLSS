@@ -22,7 +22,7 @@ RCS = 5
 VX_COMP, VY_COMP = 8, 9
 
 
-def sweep_to_ego(nusc, sd_token, ref_ego_pose):
+def sweep_to_ego(nusc, sd_token, ref_ego_pose, flat=True):
     """Build the 4x4 transform from one sweep's sensor frame to the keyframe ego frame.
 
     Chain: sensor -> ego(then) -> global -> ego(now).
@@ -32,7 +32,10 @@ def sweep_to_ego(nusc, sd_token, ref_ego_pose):
     Args:
         nusc: NuScenes instance.
         sd_token: sample_data token of the sweep being transformed.
-        ref_ego_pose: the keyframe's ego_pose record (the target frame).
+        ref_ego_pose: the keyframe's LIDAR_TOP ego_pose record. Used yaw-only,
+            so the target frame is ego-lidar-flat -- the frame the GT is in.
+        flat: drop pitch/roll from the reference pose. Only set False to
+            reproduce the pre-fix behaviour in check_radar_alignment.py.
 
     Returns:
         (4, 4) float64.
@@ -46,8 +49,16 @@ def sweep_to_ego(nusc, sd_token, ref_ego_pose):
     ego2global = np.eye(4)
     ego2global[:3, :3] = Quaternion(ego_pose['rotation']).rotation_matrix
     ego2global[:3, 3] = np.array(ego_pose['translation'])
+    # Yaw-only, matching data/common.py::get_pose(flat=True): the GT boxes are
+    # built in the ego-lidar-*flat* frame, so pitch and roll must be dropped here
+    # too or radar and GT diverge whenever the ego is not level.
+    if flat:
+        ref_yaw = Quaternion(ref_ego_pose['rotation']).yaw_pitch_roll[0]
+        ref_rotation = Quaternion(scalar=np.cos(ref_yaw / 2), vector=[0, 0, np.sin(ref_yaw / 2)]).rotation_matrix
+    else:
+        ref_rotation = Quaternion(ref_ego_pose['rotation']).rotation_matrix
     global2ego = np.eye(4)
-    global2ego[:3, :3] = Quaternion(ref_ego_pose['rotation']).rotation_matrix.T
+    global2ego[:3, :3] = ref_rotation.T
     global2ego[:3, 3] = -global2ego[:3, :3] @ np.array(ref_ego_pose['translation'])
     return global2ego @ ego2global @ sensor2ego
 
@@ -68,7 +79,7 @@ def load_sweep(nusc, sd_token, filtered=True):
     path = osp.join(nusc.dataroot, nusc.get('sample_data', sd_token)['filename'])
     return RadarPointCloud.from_file(path).points
 
-def accumulate_channel(nusc, sample, channel, nsweeps=5, filtered=True):
+def accumulate_channel(nusc, sample, channel, nsweeps=5, filtered=True, flat=True):
     """Walk `channel` back nsweeps via sample_data['prev'], transform each into
     the keyframe ego frame, and stack.
 
@@ -85,12 +96,12 @@ def accumulate_channel(nusc, sample, channel, nsweeps=5, filtered=True):
     """
     accumulated_points = []
     accumulated_times = []
-    ref_ego_pose = nusc.get('ego_pose', nusc.get('sample_data', sample['data'][channel])['ego_pose_token'])
+    ref_ego_pose = nusc.get('ego_pose', nusc.get('sample_data', sample['data']['LIDAR_TOP'])['ego_pose_token'])
     sd_token = sample['data'][channel]
     for sweep in range(nsweeps):    
         points = load_sweep(nusc, sd_token, filtered=filtered)
         # Transform points to ego frame
-        transform = sweep_to_ego(nusc, sd_token, ref_ego_pose)
+        transform = sweep_to_ego(nusc, sd_token, ref_ego_pose, flat=flat)
         points[:3, :] = transform[:3, :3] @ points[:3, :] + transform[:3, 3:4]
         # Rotate velocities to ego frame
         v3 = np.pad(points[VX_COMP:VY_COMP+1, :], ((0, 1), (0, 0)))
@@ -106,7 +117,7 @@ def accumulate_channel(nusc, sample, channel, nsweeps=5, filtered=True):
         sd_token = sample_data['prev']
     return np.hstack(accumulated_points), np.hstack(accumulated_times)
 
-def accumulate_sample(nusc, sample, nsweeps=5, filtered=True):
+def accumulate_sample(nusc, sample, nsweeps=5, filtered=True, flat=True):
     """accumulate_channel over all five radars, concatenated once at the end.
 
     Returns:
@@ -116,7 +127,7 @@ def accumulate_sample(nusc, sample, nsweeps=5, filtered=True):
     all_points = []
     all_times = []
     for channel in RADARS:
-        points, times = accumulate_channel(nusc, sample, channel, nsweeps=nsweeps, filtered=filtered)
+        points, times = accumulate_channel(nusc, sample, channel, nsweeps=nsweeps, filtered=filtered, flat=flat)
         all_points.append(points)
         all_times.append(times)
     return np.hstack(all_points), np.hstack(all_times)
@@ -195,7 +206,7 @@ def rasterize(points, times, bounds, resolution):
 def main():
     """Print shapes and occupancy rate for a few keyframes -- proves the pipeline
     runs before the overlay proves it is correct."""
-    version = 'v1.0-mini'
+    version = 'v1.0-trainval'
     dataroot = 'GaussianLSS/data/nuscenes'
 
     

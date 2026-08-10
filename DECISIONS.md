@@ -92,3 +92,83 @@ the six surround cameras. On a night scene the arrows separate the oncoming lane
 from same-direction traffic and agree with what `CAM_FRONT`/`CAM_FRONT_RIGHT`
 show — which is the evidence the transform chain is right. Re-run this before
 trusting any change to the accumulation code.
+
+---
+
+## 2026-08-10 — Reference frame fixes and quantitative alignment (W2)
+
+Two frame bugs found by reading the accumulation code against
+`GaussianLSS/data/nuscenes_dataset.py`, plus the numeric check that the visual
+overlay above could not provide.
+
+### The two bugs
+
+| Bug | Fix | Measured impact |
+|---|---|---|
+| Reference pose taken per radar channel, so the five radars accumulated into five *different* ego poses | Take it once from `LIDAR_TOP` | The five radar keyframes span **48.7 ms** on average (max 73.3), over which the ego moves a mean of **0.165 m** and up to **0.698 m** — more than one 0.5 m cell, and a systematic per-channel offset rather than noise. This one mattered. |
+| Reference rotation used the full quaternion; GT is built in the yaw-only *flat* frame by `get_pose(egolidar, flat=True)` | Drop pitch/roll, matching `common.py::get_pose` | **None measurable.** See below. |
+
+The flat fix changes no number on mini (15.3% vs 15.4% inside GT). The reason is
+geometric: radar `z` is identically 0, so a pitch θ changes in-plane range only
+by `x(1 − cos θ)`. Mini's worst-case ego pitch is 4.59° (mean 1.15°), giving
+**0.16 m at 50 m** — under a third of a cell, so it cannot move a point between
+cells at any realistic range.
+
+Kept anyway: matching the GT's frame by construction costs nothing and removes a
+standing "why do these disagree?" question. But the honest claim is *"the frames
+now agree by construction"*, *not* "the fix improved alignment". On terrain with
+real grade the term would grow; flat urban nuScenes is the easy case.
+
+### Alignment check
+
+`scripts/check_radar_alignment.py` measures, for every radar return, the distance
+to the nearest GT vehicle cell on the model's own BEV grid — GT built by calling
+the repo's `get_bev_from_gtbbox`, not a reimplementation, so this tests the radar
+against the exact tensor the loss sees.
+
+A raw hit rate would prove nothing, since vehicles cover only ~2% of the grid.
+Every number is therefore reported against two nulls with the radar's own range
+distribution: `rot180` (points rotated 180° about the ego origin) and `shuffle`
+(uniform random cells, matched count).
+
+**20 keyframes spread across trainval, 5 sweeps, 2 m tolerance:**
+
+| | points | inside GT | within 2 m | median dist |
+|---|---|---|---|---|
+| radar | 12370 | **14.5%** | **22.2%** | 12.2 m |
+| rot180 | 12370 | 2.6% | 11.6% | 11.3 m |
+| shuffle | 12370 | 1.8% | 6.8% | 18.7 m |
+
+Mini gives 15.3% / 3.6% / 2.2% — same margins, so the result is not a
+split artifact. Radar beats chance ~8× and holds in every scene individually.
+**The transform chain is correct.**
+
+**Do not read 14.5% as an error rate.** Most radar returns come from barriers,
+walls, poles and parked infrastructure, not annotated vehicles — which is why the
+median distance to a *vehicle* is 12.2 m. This is the clutter-and-sparsity fact
+about radar, and it is the number to quote when the fusion gain turns out small:
+the branch is being asked to find vehicles in a signal that is mostly not
+vehicles.
+
+### Decisions
+
+| Decision | Why | Rejected |
+|---|---|---|
+| Accumulate into ego-lidar-**flat**, not the radar's own ego pose | It is the frame `nuscenes_dataset.py` builds GT boxes in; anything else is a standing discrepancy | Radar ego pose (per-channel, full rotation) — five frames and a pitch mismatch |
+| Report against `rot180` and `shuffle` nulls, never a bare hit rate | Vehicles are ~2% of the grid, so any number above zero looks like success without a baseline | Absolute hit-rate threshold — unanchored |
+| GT via the repo's `get_bev_from_gtbbox` | A reimplementation could agree with the radar and both be wrong together | Rebuilding footprints in the check script |
+| `flat=` kwarg kept on the accumulate functions | Makes the pre/post-fix comparison reproducible rather than a claim | Deleting the old path once fixed |
+| Masks built lazily for chosen tokens only | Eagerly rasterizing all of trainval is ~34k masks to score 20 keyframes | Precomputing every scene up front |
+
+### Operational note
+
+Non-keyframe radar sweeps live in a loop-mounted image on an external drive, so
+`nsweeps > 1` fails with `FileNotFoundError` after a reboot until:
+
+```bash
+udisksctl mount -b /dev/sdb1              # HddStorage, if not already mounted
+bash /home/hamdy/nuscenes_setup/mount_sweeps.sh
+```
+
+`samples/RADAR_*` (keyframes) are local, so `nsweeps=1` always works — which
+makes this failure mode look like a sweeps bug rather than a mount problem.
