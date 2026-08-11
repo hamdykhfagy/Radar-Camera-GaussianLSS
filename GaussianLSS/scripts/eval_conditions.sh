@@ -39,6 +39,18 @@ LOG="$RESULTS_DIR/eval_conditions_$(date +%Y%m%d_%H%M).log"
 
 echo
 echo "=== summary (IoU_vehicle) ==="
-awk '/^=== /{split_name=$2} /val\/metrics\/IoU_vehicle/{gsub(/[│ ]/,"",$0); n=split($0,a,"IoU_vehicle"); printf "  %-16s %s\n", split_name, a[2]}' "$LOG"
+# Only lines inside lightning's metric table (they start with the box-drawing
+# bar) count. Matching on the metric name alone also catches lightning's
+# "You called self.log('val/metrics/IoU_vehicle', ...)" warnings, which is what
+# produced doubled rows here before. IoU is printed as the percentage the
+# results tables use; the threshold it was selected at is part of the number
+# (D3 reports the best of 0.40/0.45/0.50) so it travels alongside.
+awk '
+  /^=== /                                      { split_name = $2 }
+  /^│/ && /val\/metrics\/IoU_vehicle/          { gsub(/│/, " "); iou = $NF }
+  /^│/ && /val\/metrics\/Max threshold/        { gsub(/│/, " ");
+                                                 printf "  %-16s %6.2f  (threshold %.2f)\n",
+                                                        split_name, iou * 100, $NF }
+' "$LOG"
 echo
 echo "full log: $LOG"
