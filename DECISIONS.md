@@ -441,3 +441,138 @@ Met. The dataloader yields `radar` as `(B, 5, 200, 200)` alongside `image` and
 `vehicle`, aligned under augmentation, with the camera-only path bit-identical
 when radar is off — so the W1 baseline still stands and "the only difference is
 radar" is literally true.
+
+---
+
+## 2026-08-11 — Model wiring, staged training, and the first fusion result (W3)
+
+The radar branch is parallel to the entire camera path, not inserted into it.
+`backbone` and `neck` are per-image encoders in perspective space; the lift to
+BEV happens at `gs_render`. Radar has been in BEV since W2, so the two meet as
+`(B, 128, 200, 200)` tensors immediately after rendering, and everything
+downstream — decoder, head, loss, metrics — is untouched.
+
+```
+image ─ backbone ─ neck ─ pred_depth ─ gs_render ─┐
+                                                   ├─ concat ─ 1×1 conv ─(+)─ decoder ─ head
+radar ─ radar_encoder ────────────────────────────┘
+```
+
+### Decisions
+
+| Decision | Why | Rejected |
+|---|---|---|
+| Fuse **before** `decoder`, not before `head` | `BevEncode` is the only stage that mixes BEV features over a large receptive field (200→25→200). Radar fused after it would reach only a 3×3 conv, so a handful of returns per vehicle could not propagate to vehicle-shaped regions | Fusing before `head`, which is where D2's "before the segmentation head" reads most literally |
+| Residual fusion, `x + fusion(cat(x, r))`, with the conv zero-initialised | Makes the fusion model **exactly** the camera-only model at step 0, so Stage 1 starts from the baseline's behaviour and radar's contribution grows from zero. The pretrained decoder never sees a shock it was not trained for | Plain `x = fusion(cat(x, r))` with the same zero init — which annihilates the camera features entirely at step 0, since the conv outputs zero. This was written first and caught by the equivalence test |
+| Fusion conv built inside `GaussianLSS.__init__`, not a config module | Its shape is fully determined by `embed_dims`, which the model already owns. A configurable module adds an `in_channels` that can disagree with `embed_dims` — a bug class for no flexibility | A `Fusion` module with its own `_target_`. Promote it if W4 wants a gated or attention variant |
+| `radar_encoder=None` default; camera-only path unchanged | One class, one checkpoint format. Verified: with radar off the baseline is byte-identical, 8.32M trainable, no `fusion` attribute | A separate `GaussianLSSFusion` model class duplicating `forward` |
+| Freeze `decoder` as well as `backbone` and `neck` | D4 says "freeze the camera path"; the decoder is BEV→BEV and arguably not camera path, so this is a judgement call. Freezing it keeps Stage 1 cheap and keeps the pretrained BEV refiner intact, which is what makes the zero-init identity worth having | Training the decoder too — defensible, and the obvious thing to try in W4 if radar's gain plateaus |
+| `freeze` as a list of submodule names in config, applied in `ModelModule.__init__` | `configure_optimizers` already filters on `requires_grad`, and `__init__` runs before Lightning calls it, so the existing filter needs no change. `getattr` raises on a typo rather than silently training everything | A boolean `stage1: true` flag — less legible, and hardcodes which modules the stage means |
+| `on_train_epoch_start` forces frozen modules to `.eval()` | `requires_grad=False` does **not** stop BatchNorm updating `running_mean`/`running_var`, and Lightning calls `.train()` at every epoch start. A "frozen" camera path would drift for a whole epoch, silently, with no gradient involved | Relying on `requires_grad` alone — the single most plausible way to get a staged-training result that cannot be reproduced from its own checkpoint |
+| `init_from` (weights-only) separate from `maybe_resume_training` | Resume restores optimizer state, LR position and global step — correct for a crashed run, wrong for starting Stage 1, where the trainable parameter set has changed. `elif` order means a resumed Stage-1 run does not get clobbered back to baseline weights | Reusing `maybe_resume_training`, which globs the *current* run's uuid and returns `None` on a fresh run — so the fusion model would have trained on a frozen **randomly initialised** backbone, converging to a meaningless number without a single error message |
+| `init_from_checkpoint` asserts the missing keys are exactly `radar_encoder.*` / `fusion.*` | The load must be `strict=False` (the camera checkpoint has no radar keys), and `strict=False` will happily load *nothing* on a prefix mismatch | `load_backbone` with `strict=False`: it also rebuilds the model from the checkpoint's own config, which predates the radar branch, discarding the fusion model entirely |
+
+### Mechanical wiring assertions
+
+`scripts/test_fusion_wiring.py` — synthetic tensors, no nuScenes, seconds to run.
+Requires CUDA, since the rasteriser has no CPU path.
+
+The failure this guards against is specific: a fusion branch that is wired wrong
+still trains, still converges, and still produces a number. Since "radar did not
+help" is a result this project is prepared to publish (cut-line C2), a wiring bug
+that masquerades as that result is the most expensive failure available in W3.
+
+| Check | What it pins down |
+|---|---|
+| `fusion_is_identity_at_init` | Radar input cannot reach the output at step 0, and the model is not degenerate — asserted three ways on one model, so no weight copying can confound it |
+| `init_from_checkpoint` | The fusion model reproduces the baseline's output exactly, and only radar/fusion tensors were left fresh |
+| `stage1_freezing` | Exactly `{radar_encoder, fusion, head}` train. Asserts the module split, not a parameter count, so it survives W4 changing the encoder width |
+| `frozen_batchnorm_stays_eval` | Simulates Lightning's `.train()` → `on_train_epoch_start` sequence and checks every frozen BatchNorm is still in eval mode |
+
+Tolerances are measured, not hardcoded: each comparison is made against
+run-to-run rasteriser noise sampled on the spot, so the suite does not need
+re-tuning on W5's rented A100. On the RTX 5070 that noise is exactly 0, so the
+assertions currently reduce to bit-equality.
+
+**Mutation-tested**, as in W2:
+
+| Injected bug | Caught by |
+|---|---|
+| residual dropped (`x = fusion(cat(...))`) | `fusion_is_identity_at_init`, 1.3e-02 drift |
+| zero-init skipped | `fusion_is_identity_at_init` |
+| `init_from` prefix mismatch → loads nothing | `init_from_checkpoint` |
+| BatchNorm `.eval()` fix removed | `frozen_batchnorm_stays_eval` |
+
+Every equality check is paired with a negative control, since two things that are
+trivially equal prove nothing: the output must not be degenerate, and a randomly
+initialised model must **not** match the pretrained baseline.
+
+### The overfit test needed to be run unfrozen
+
+The plan's diagnostic is "train on 10 samples until near-zero loss; if it cannot
+overfit, the wiring is broken". Run under Stage-1 freezing it is not a valid
+test: 7.9M of 8.5M parameters are frozen, so the model *cannot* memorise 10
+samples, and it plateaued at train IoU 0.56 — indistinguishable from a genuinely
+broken radar path, because the frozen pretrained camera path alone already
+segments vehicles adequately.
+
+| Configuration | Steps | LR | Train IoU | Verdict |
+|---|---|---|---|---|
+| Stage-1 frozen | 300 | 3e-4 | 0.560 | Inconclusive — capacity-limited by design |
+| Unfrozen | 300 | 3e-4 | 0.658 | Inconclusive — still climbing, OneCycle had annealed to 1e-5 |
+| Unfrozen | 2000 | 1e-3 | **0.854** | Pass — train loss 0.0111 → 0.0025 monotonically, train/val gap 0.854 vs 0.546 |
+
+BEV segmentation IoU has a ceiling well below 1.0 from label rasterisation and
+thresholding, so the *signature* is what matters: monotonic loss collapse plus a
+widening train/val gap on 10 samples. `fusion/w_norm_radar` went 0 → 1.50 over
+that run, which is the direct evidence that gradient reaches the radar branch.
+
+Logging the fusion conv's weight norm **split into its camera and radar halves**
+is what makes this observable at all. The conv sees `cat([camera, radar])` on the
+input axis; a single lumped norm can grow purely from the camera half, so it
+cannot distinguish "radar is being used" from "camera features are being
+rescaled". Both halves start at exactly 0 by construction, which makes the radar
+half an unusually clean signal — it is zero if and only if radar is contributing
+nothing.
+
+### The control run, and why R2 was not enough
+
+Stage 1 trains the head as well as the radar branch, so a fusion model compared
+against the upstream checkpoint (R2) conflates "radar helped" with "the head
+fine-tuned on mini". R4 is that recipe with the radar branch absent: same frozen
+modules, same 2000 steps, same `init_from`, same seed. R3 − R4 is then a
+single-variable comparison, which is what D3 demands.
+
+It mattered. R4 scores **40.83**, *below* R2's 41.37 — fine-tuning the head on 10
+mini scenes mildly damages a model trained on all 850. Measuring R3 against R2
+alone would have folded that penalty into radar's contribution and understated
+the effect by roughly half a point on every split.
+
+Results are in `results/baseline.md` (R3, R4). Summary: radar helps on all four
+splits, and roughly twice as much at night (+2.10) as in day-clear (+1.18); the
+night-to-day-clear gap closes from 2.06 to 1.14. Rain (+1.14) tracks day-clear
+rather than night, so on this evidence the benefit is a low-light effect more
+than a precipitation one — worth stating plainly before the report drifts into
+"radar helps in adverse weather".
+
+`val/num_gaussians` is identical across R2, R3 and R4 on every split. Since
+`gs_render` sits upstream of the fusion point, an unfrozen backbone or neck would
+move those numbers; they do not move, so the frozen camera path is verified by
+the results themselves and not only by the test suite.
+
+### Known limitation, for W4
+
+R3 carries 146K more trainable parameters than R4 (113K radar encoder, 33K fusion
+conv), so R3 − R4 does not yet separate radar *information* from added capacity.
+The discriminator is cheap and needs no retraining: evaluate R3's weights with
+the radar input zeroed or shuffled. If the gain survives it was capacity; if it
+collapses it was radar. This belongs alongside the two planned W4 ablations and
+is arguably a stronger result than either.
+
+### W3 exit criteria, from the project plan
+
+> Done when: the fusion model trains stably on mini and produces a full eval row.
+
+Met, with a matched control the plan did not require. Wiring implemented and
+mutation-tested, overfit test passed, Stage-1 training stable over 2000 steps,
+and four-way condition rows exist for both the fusion model and its control.
