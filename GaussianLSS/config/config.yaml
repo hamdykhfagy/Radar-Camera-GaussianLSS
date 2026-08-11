@@ -60,3 +60,12 @@ trainer:
   sync_batchnorm: False
   # deterministic: False
   # accumulate_grad_batches: 2
+
+# Stage-1 training (D4): names of GaussianLSS submodules to freeze.
+# Empty = train everything, which is the camera-only baseline.
+freeze: []
+
+
+# Initialise weights from another run's checkpoint (D4 Stage 1: the camera-only
+# baseline). Weights only -- no optimizer/epoch state. null = train from scratch.
+init_from: null

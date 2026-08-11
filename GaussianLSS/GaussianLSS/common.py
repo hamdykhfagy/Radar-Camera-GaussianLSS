@@ -37,7 +37,8 @@ def setup_model_module(cfg: DictConfig) -> ModelModule:
     model_module = ModelModule(backbone, loss_func, metrics,
                                cfg.optimizer, cfg.scheduler,
                                cfg=cfg,
-                               val_only=cfg.val_only)
+                               val_only=cfg.val_only,
+                               freeze=cfg.freeze)
 
     return model_module
 
@@ -78,6 +79,30 @@ def load_backbone(checkpoint_path: str, prefix: str = 'backbone', device=torch.d
     backbone.load_state_dict(state_dict)
 
     return backbone
+
+def init_from_checkpoint(backbone, checkpoint_path, device=torch.device('cpu')):
+    """Load camera-path weights into an already-built (possibly fusion) model.
+
+    Unlike load_backbone, this fills the model you pass in rather than rebuilding
+    one from the checkpoint's config -- the checkpoint predates the radar branch
+    and its config would construct a camera-only model.
+    """
+    checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
+    state_dict = remove_prefix(checkpoint['state_dict'], 'backbone')
+    for k in [k for k in state_dict if 'loss_func' in k and 'weight' in k]:
+        del state_dict[k]
+
+    missing, unexpected = backbone.load_state_dict(state_dict, strict=False)
+
+    allowed = ('radar_encoder.', 'fusion.')
+    unexpected = [k for k in unexpected if not k.startswith(allowed)]
+    bad_missing = [k for k in missing if not k.startswith(allowed)]
+    if unexpected or bad_missing:
+        raise RuntimeError(
+            f'checkpoint does not match the model.\n'
+            f'  missing (not radar/fusion): {bad_missing[:10]}\n'
+            f'  unexpected: {unexpected[:10]}')
+    return missing
 
 
 def remove_prefix(state_dict: Dict, prefix: str) -> Dict:

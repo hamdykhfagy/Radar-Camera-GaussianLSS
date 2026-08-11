@@ -4,7 +4,7 @@ import torch.distributed as dist
 import json
 
 class ModelModule(pl.LightningModule):
-    def __init__(self, backbone, loss_func, metrics, optimizer_args, scheduler_args=None, cfg=None, val_only=False):
+    def __init__(self, backbone, loss_func, metrics, optimizer_args, scheduler_args=None, cfg=None, val_only=False, freeze = ()):
         super().__init__()
 
         self.save_hyperparameters(
@@ -12,8 +12,11 @@ class ModelModule(pl.LightningModule):
             ignore=['loss_func', 'metrics', 'scheduler_args','val_only'],
             logger=False,
         )
-
+        
         self.backbone = backbone
+        self.frozen = [getattr(self.backbone, layer) for layer in freeze]
+        for freeze_layer in self.frozen:
+            freeze_layer.requires_grad_(False)
         self.loss_func = loss_func
         self.metrics = metrics
         self.val_only = val_only
@@ -114,3 +117,21 @@ class ModelModule(pl.LightningModule):
             scheduler = torch.optim.lr_scheduler.OneCycleLR(optimizer, **self.scheduler_args)
 
         return [optimizer], [{'scheduler': scheduler, 'interval': 'step'}]
+
+    def on_train_epoch_start(self):
+        for freeze_layer in self.frozen:
+            freeze_layer.eval()
+        fusion = getattr(self.backbone, 'fusion', None)
+        if fusion is not None:
+            # The conv sees cat([camera, radar]) on the input axis, so splitting the
+            # weight norm in half separates "radar is being used" from "camera
+            # features are being rescaled". Only the radar half answers the question
+            # the ablation is about.
+            camera, radar = fusion.weight.chunk(2, dim=1)
+            self.log('fusion/w_norm_camera', camera.norm(), on_epoch=True, logger=True)
+            self.log('fusion/w_norm_radar', radar.norm(), on_epoch=True, logger=True)
+
+    def on_before_optimizer_step(self, optimizer):
+        fusion = getattr(self.backbone, 'fusion', None)
+        if fusion is not None and fusion.weight.grad is not None:
+            self.log('fusion/grad_norm', fusion.weight.grad.norm())

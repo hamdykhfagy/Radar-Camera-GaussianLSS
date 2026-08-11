@@ -1,0 +1,10 @@
+# @package _global_
+defaults:
+  - GaussianLSS                      # inherit the whole baseline experiment
+  - override /model: GaussianLSSFusion
+
+data:
+  radar:
+    enabled: True
+
+freeze: [backbone, neck, decoder]    # D4 Stage 1

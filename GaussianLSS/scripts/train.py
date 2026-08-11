@@ -7,7 +7,7 @@ import hydra
 from pytorch_lightning.strategies.ddp import DDPStrategy
 from pytorch_lightning.callbacks import LearningRateMonitor, ModelCheckpoint, ModelSummary
 
-from GaussianLSS.common import setup_config, setup_experiment, load_backbone
+from GaussianLSS.common import init_from_checkpoint, setup_config, setup_experiment, load_backbone
 from GaussianLSS.callbacks.visualization_callback import VisualizationCallback
 import torch
 from omegaconf import OmegaConf
@@ -50,6 +50,10 @@ def main(cfg):
 
     if ckpt_path is not None:
         model_module.backbone = load_backbone(ckpt_path)
+    elif cfg.init_from is not None:
+        fresh = init_from_checkpoint(model_module.backbone, cfg.init_from)
+        log.info(f'Initialised from {cfg.init_from}: freshly initialised {sorted(fresh)}')
+    
     # Loggers and callbacks
     logger = pl.loggers.WandbLogger(project=cfg.experiment.project,
                                     save_dir=cfg.experiment.save_dir,
