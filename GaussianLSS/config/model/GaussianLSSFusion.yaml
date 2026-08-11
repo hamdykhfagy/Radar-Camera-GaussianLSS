@@ -1,0 +1,7 @@
+defaults:
+  - GaussianLSSModel
+
+radar_encoder:
+  _target_: GaussianLSS.model.radar_encoder.RadarEncoder
+  inC: 5
+  outC: ${model.embed_dims}
