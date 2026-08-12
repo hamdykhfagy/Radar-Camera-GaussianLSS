@@ -1,0 +1,877 @@
+checkpoint : logs/GaussianLSS/2026_0811_174016/checkpoints/last.ckpt
+experiment : GaussianLSS
+code       : 753591d
+date       : 2026-08-11T19:18:23+02:00
+
+=== scenesplit_scene_1059 ===
+Seed set to 2025
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+IPU available: False, using: 0 IPUs
+HPU available: False, using: 0 HPUs
+`Trainer(limit_train_batches=1.0)` was configured so 100% of the batches per epoch will be used..
+`Trainer(limit_val_batches=1.0)` was configured so 100% of the batches will be used..
+`Trainer(val_check_interval=1.0)` was configured so validation will run at the end of the training epoch..
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
+Loaded pretrained weights for efficientnet-b4
+Loaded pretrained weights for efficientnet-b4
+Validation: |          | 0/? [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: The ``compute`` method of metric IoUMetric was called before the ``update`` method which may lead to errors, as metric states have not yet been updated.
+  warnings.warn(*args, **kwargs)
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation:   0%|          | 0/20 [00:00<?, ?it/s]Validation DataLoader 0:   0%|          | 0/20 [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4382.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/data.py:77: Trying to infer the `batch_size` from an ambiguous collection. The batch size we found is 2. To avoid any miscalculations, use `self.log(..., batch_size=batch_size)`.
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/center', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/offset', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/bev', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/num_gaussians', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0:   5%|▌         | 1/20 [00:00<00:07,  2.43it/s]Validation DataLoader 0:  10%|█         | 2/20 [00:00<00:04,  4.28it/s]Validation DataLoader 0:  15%|█▌        | 3/20 [00:00<00:02,  5.77it/s]Validation DataLoader 0:  20%|██        | 4/20 [00:00<00:02,  6.97it/s]Validation DataLoader 0:  25%|██▌       | 5/20 [00:00<00:01,  7.96it/s]Validation DataLoader 0:  30%|███       | 6/20 [00:00<00:01,  8.79it/s]Validation DataLoader 0:  35%|███▌      | 7/20 [00:00<00:01,  9.49it/s]Validation DataLoader 0:  40%|████      | 8/20 [00:00<00:01, 10.09it/s]Validation DataLoader 0:  45%|████▌     | 9/20 [00:00<00:01, 10.61it/s]Validation DataLoader 0:  50%|█████     | 10/20 [00:00<00:00, 11.06it/s]Validation DataLoader 0:  55%|█████▌    | 11/20 [00:00<00:00, 11.47it/s]Validation DataLoader 0:  60%|██████    | 12/20 [00:01<00:00, 11.82it/s]Validation DataLoader 0:  65%|██████▌   | 13/20 [00:01<00:00, 12.15it/s]Validation DataLoader 0:  70%|███████   | 14/20 [00:01<00:00, 12.44it/s]Validation DataLoader 0:  75%|███████▌  | 15/20 [00:01<00:00, 12.70it/s]Validation DataLoader 0:  80%|████████  | 16/20 [00:01<00:00, 12.94it/s]Validation DataLoader 0:  85%|████████▌ | 17/20 [00:01<00:00, 13.16it/s]Validation DataLoader 0:  90%|█████████ | 18/20 [00:01<00:00, 13.37it/s]Validation DataLoader 0:  95%|█████████▌| 19/20 [00:01<00:00, 13.55it/s]Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.73it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.70it/s]
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃        Validate metric         ┃          DataLoader 0          ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│   train/metrics/IoU_vehicle    │              0.0               │
+│ train/metrics/IoU_vehicle@0.40 │              0.0               │
+│ train/metrics/IoU_vehicle@0.45 │              0.0               │
+│ train/metrics/IoU_vehicle@0.50 │              0.0               │
+│  train/metrics/Max threshold   │       0.4000000059604645       │
+│       train/metrics/mIoU       │              0.0               │
+│            val/loss            │      0.00232118577696383       │
+│          val/loss/bev          │      0.001524497871287167      │
+│        val/loss/center         │      0.000280997424852103      │
+│        val/loss/offset         │     0.0005156905390322208      │
+│    val/metrics/IoU_vehicle     │      0.41350001096725464       │
+│  val/metrics/IoU_vehicle@0.40  │      0.40459999442100525       │
+│  val/metrics/IoU_vehicle@0.45  │      0.41350001096725464       │
+│  val/metrics/IoU_vehicle@0.50  │      0.39100000262260437       │
+│   val/metrics/Max threshold    │      0.44999998807907104       │
+│        val/metrics/mIoU        │      0.41350001096725464       │
+│       val/num_gaussians        │        3202.27490234375        │
+└────────────────────────────────┴────────────────────────────────┘
+
+=== scenesplit_scene_1060 ===
+Seed set to 2025
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+IPU available: False, using: 0 IPUs
+HPU available: False, using: 0 HPUs
+`Trainer(limit_train_batches=1.0)` was configured so 100% of the batches per epoch will be used..
+`Trainer(limit_val_batches=1.0)` was configured so 100% of the batches will be used..
+`Trainer(val_check_interval=1.0)` was configured so validation will run at the end of the training epoch..
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
+Loaded pretrained weights for efficientnet-b4
+Loaded pretrained weights for efficientnet-b4
+Validation: |          | 0/? [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: The ``compute`` method of metric IoUMetric was called before the ``update`` method which may lead to errors, as metric states have not yet been updated.
+  warnings.warn(*args, **kwargs)
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation:   0%|          | 0/20 [00:00<?, ?it/s]Validation DataLoader 0:   0%|          | 0/20 [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4382.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/data.py:77: Trying to infer the `batch_size` from an ambiguous collection. The batch size we found is 2. To avoid any miscalculations, use `self.log(..., batch_size=batch_size)`.
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/center', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/offset', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/bev', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/num_gaussians', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0:   5%|▌         | 1/20 [00:00<00:07,  2.40it/s]Validation DataLoader 0:  10%|█         | 2/20 [00:00<00:04,  4.23it/s]Validation DataLoader 0:  15%|█▌        | 3/20 [00:00<00:02,  5.68it/s]Validation DataLoader 0:  20%|██        | 4/20 [00:00<00:02,  6.87it/s]Validation DataLoader 0:  25%|██▌       | 5/20 [00:00<00:01,  7.86it/s]Validation DataLoader 0:  30%|███       | 6/20 [00:00<00:01,  8.69it/s]Validation DataLoader 0:  35%|███▌      | 7/20 [00:00<00:01,  9.41it/s]Validation DataLoader 0:  40%|████      | 8/20 [00:00<00:01, 10.00it/s]Validation DataLoader 0:  45%|████▌     | 9/20 [00:00<00:01, 10.52it/s]Validation DataLoader 0:  50%|█████     | 10/20 [00:00<00:00, 10.97it/s]Validation DataLoader 0:  55%|█████▌    | 11/20 [00:00<00:00, 11.37it/s]Validation DataLoader 0:  60%|██████    | 12/20 [00:01<00:00, 11.72it/s]Validation DataLoader 0:  65%|██████▌   | 13/20 [00:01<00:00, 12.05it/s]Validation DataLoader 0:  70%|███████   | 14/20 [00:01<00:00, 12.35it/s]Validation DataLoader 0:  75%|███████▌  | 15/20 [00:01<00:00, 12.62it/s]Validation DataLoader 0:  80%|████████  | 16/20 [00:01<00:00, 12.86it/s]Validation DataLoader 0:  85%|████████▌ | 17/20 [00:01<00:00, 13.09it/s]Validation DataLoader 0:  90%|█████████ | 18/20 [00:01<00:00, 13.29it/s]Validation DataLoader 0:  95%|█████████▌| 19/20 [00:01<00:00, 13.48it/s]Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.65it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.62it/s]
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃        Validate metric         ┃          DataLoader 0          ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│   train/metrics/IoU_vehicle    │              0.0               │
+│ train/metrics/IoU_vehicle@0.40 │              0.0               │
+│ train/metrics/IoU_vehicle@0.45 │              0.0               │
+│ train/metrics/IoU_vehicle@0.50 │              0.0               │
+│  train/metrics/Max threshold   │       0.4000000059604645       │
+│       train/metrics/mIoU       │              0.0               │
+│            val/loss            │     0.0009039888973347843      │
+│          val/loss/bev          │     0.0006136593874543905      │
+│        val/loss/center         │     8.871573663782328e-05      │
+│        val/loss/offset         │     0.00020161375869065523     │
+│    val/metrics/IoU_vehicle     │       0.3167000114917755       │
+│  val/metrics/IoU_vehicle@0.40  │       0.290800005197525        │
+│  val/metrics/IoU_vehicle@0.45  │       0.3167000114917755       │
+│  val/metrics/IoU_vehicle@0.50  │       0.3091999888420105       │
+│   val/metrics/Max threshold    │      0.44999998807907104       │
+│        val/metrics/mIoU        │       0.3167000114917755       │
+│       val/num_gaussians        │            2933.25             │
+└────────────────────────────────┴────────────────────────────────┘
+
+=== scenesplit_scene_1061 ===
+Seed set to 2025
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+IPU available: False, using: 0 IPUs
+HPU available: False, using: 0 HPUs
+`Trainer(limit_train_batches=1.0)` was configured so 100% of the batches per epoch will be used..
+`Trainer(limit_val_batches=1.0)` was configured so 100% of the batches will be used..
+`Trainer(val_check_interval=1.0)` was configured so validation will run at the end of the training epoch..
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
+Loaded pretrained weights for efficientnet-b4
+Loaded pretrained weights for efficientnet-b4
+Validation: |          | 0/? [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: The ``compute`` method of metric IoUMetric was called before the ``update`` method which may lead to errors, as metric states have not yet been updated.
+  warnings.warn(*args, **kwargs)
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation:   0%|          | 0/21 [00:00<?, ?it/s]Validation DataLoader 0:   0%|          | 0/21 [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4382.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/data.py:77: Trying to infer the `batch_size` from an ambiguous collection. The batch size we found is 2. To avoid any miscalculations, use `self.log(..., batch_size=batch_size)`.
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/center', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/offset', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/bev', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/num_gaussians', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0:   5%|▍         | 1/21 [00:00<00:08,  2.44it/s]Validation DataLoader 0:  10%|▉         | 2/21 [00:00<00:04,  4.29it/s]Validation DataLoader 0:  14%|█▍        | 3/21 [00:00<00:03,  5.74it/s]Validation DataLoader 0:  19%|█▉        | 4/21 [00:00<00:02,  6.93it/s]Validation DataLoader 0:  24%|██▍       | 5/21 [00:00<00:02,  7.93it/s]Validation DataLoader 0:  29%|██▊       | 6/21 [00:00<00:01,  8.77it/s]Validation DataLoader 0:  33%|███▎      | 7/21 [00:00<00:01,  9.49it/s]Validation DataLoader 0:  38%|███▊      | 8/21 [00:00<00:01, 10.12it/s]Validation DataLoader 0:  43%|████▎     | 9/21 [00:00<00:01, 10.65it/s]Validation DataLoader 0:  48%|████▊     | 10/21 [00:00<00:00, 11.10it/s]Validation DataLoader 0:  52%|█████▏    | 11/21 [00:00<00:00, 11.50it/s]Validation DataLoader 0:  57%|█████▋    | 12/21 [00:01<00:00, 11.85it/s]Validation DataLoader 0:  62%|██████▏   | 13/21 [00:01<00:00, 12.17it/s]Validation DataLoader 0:  67%|██████▋   | 14/21 [00:01<00:00, 12.46it/s]Validation DataLoader 0:  71%|███████▏  | 15/21 [00:01<00:00, 12.72it/s]Validation DataLoader 0:  76%|███████▌  | 16/21 [00:01<00:00, 12.96it/s]Validation DataLoader 0:  81%|████████  | 17/21 [00:01<00:00, 13.18it/s]Validation DataLoader 0:  86%|████████▌ | 18/21 [00:01<00:00, 13.38it/s]Validation DataLoader 0:  90%|█████████ | 19/21 [00:01<00:00, 13.57it/s]Validation DataLoader 0:  95%|█████████▌| 20/21 [00:01<00:00, 13.74it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/data.py:77: Trying to infer the `batch_size` from an ambiguous collection. The batch size we found is 1. To avoid any miscalculations, use `self.log(..., batch_size=batch_size)`.
+Validation DataLoader 0: 100%|██████████| 21/21 [00:01<00:00, 14.10it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0: 100%|██████████| 21/21 [00:01<00:00, 14.06it/s]
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃        Validate metric         ┃          DataLoader 0          ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│   train/metrics/IoU_vehicle    │              0.0               │
+│ train/metrics/IoU_vehicle@0.40 │              0.0               │
+│ train/metrics/IoU_vehicle@0.45 │              0.0               │
+│ train/metrics/IoU_vehicle@0.50 │              0.0               │
+│  train/metrics/Max threshold   │       0.4000000059604645       │
+│       train/metrics/mIoU       │              0.0               │
+│            val/loss            │     0.0024371957406401634      │
+│          val/loss/bev          │      0.001773023046553135      │
+│        val/loss/center         │     0.0002414634800516069      │
+│        val/loss/offset         │     0.00042270933045074344     │
+│    val/metrics/IoU_vehicle     │       0.3167000114917755       │
+│  val/metrics/IoU_vehicle@0.40  │       0.3167000114917755       │
+│  val/metrics/IoU_vehicle@0.45  │      0.31049999594688416       │
+│  val/metrics/IoU_vehicle@0.50  │      0.25949999690055847       │
+│   val/metrics/Max threshold    │       0.4000000059604645       │
+│        val/metrics/mIoU        │       0.3167000114917755       │
+│       val/num_gaussians        │       3178.731689453125        │
+└────────────────────────────────┴────────────────────────────────┘
+
+=== scenesplit_scene_1062 ===
+Seed set to 2025
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+IPU available: False, using: 0 IPUs
+HPU available: False, using: 0 HPUs
+`Trainer(limit_train_batches=1.0)` was configured so 100% of the batches per epoch will be used..
+`Trainer(limit_val_batches=1.0)` was configured so 100% of the batches will be used..
+`Trainer(val_check_interval=1.0)` was configured so validation will run at the end of the training epoch..
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
+Loaded pretrained weights for efficientnet-b4
+Loaded pretrained weights for efficientnet-b4
+Validation: |          | 0/? [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: The ``compute`` method of metric IoUMetric was called before the ``update`` method which may lead to errors, as metric states have not yet been updated.
+  warnings.warn(*args, **kwargs)
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation:   0%|          | 0/20 [00:00<?, ?it/s]Validation DataLoader 0:   0%|          | 0/20 [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4382.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/data.py:77: Trying to infer the `batch_size` from an ambiguous collection. The batch size we found is 2. To avoid any miscalculations, use `self.log(..., batch_size=batch_size)`.
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/center', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/offset', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/bev', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/num_gaussians', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0:   5%|▌         | 1/20 [00:00<00:08,  2.30it/s]Validation DataLoader 0:  10%|█         | 2/20 [00:00<00:04,  4.08it/s]Validation DataLoader 0:  15%|█▌        | 3/20 [00:00<00:03,  5.49it/s]Validation DataLoader 0:  20%|██        | 4/20 [00:00<00:02,  6.64it/s]Validation DataLoader 0:  25%|██▌       | 5/20 [00:00<00:01,  7.59it/s]Validation DataLoader 0:  30%|███       | 6/20 [00:00<00:01,  8.42it/s]Validation DataLoader 0:  35%|███▌      | 7/20 [00:00<00:01,  9.14it/s]Validation DataLoader 0:  40%|████      | 8/20 [00:00<00:01,  9.77it/s]Validation DataLoader 0:  45%|████▌     | 9/20 [00:00<00:01, 10.31it/s]Validation DataLoader 0:  50%|█████     | 10/20 [00:00<00:00, 10.80it/s]Validation DataLoader 0:  55%|█████▌    | 11/20 [00:00<00:00, 11.20it/s]Validation DataLoader 0:  60%|██████    | 12/20 [00:01<00:00, 11.57it/s]Validation DataLoader 0:  65%|██████▌   | 13/20 [00:01<00:00, 11.89it/s]Validation DataLoader 0:  70%|███████   | 14/20 [00:01<00:00, 12.19it/s]Validation DataLoader 0:  75%|███████▌  | 15/20 [00:01<00:00, 12.47it/s]Validation DataLoader 0:  80%|████████  | 16/20 [00:01<00:00, 12.71it/s]Validation DataLoader 0:  85%|████████▌ | 17/20 [00:01<00:00, 12.94it/s]Validation DataLoader 0:  90%|█████████ | 18/20 [00:01<00:00, 13.14it/s]Validation DataLoader 0:  95%|█████████▌| 19/20 [00:01<00:00, 13.34it/s]Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.51it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.47it/s]
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃        Validate metric         ┃          DataLoader 0          ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│   train/metrics/IoU_vehicle    │              0.0               │
+│ train/metrics/IoU_vehicle@0.40 │              0.0               │
+│ train/metrics/IoU_vehicle@0.45 │              0.0               │
+│ train/metrics/IoU_vehicle@0.50 │              0.0               │
+│  train/metrics/Max threshold   │       0.4000000059604645       │
+│       train/metrics/mIoU       │              0.0               │
+│            val/loss            │     0.0026719276793301105      │
+│          val/loss/bev          │     0.0018624458461999893      │
+│        val/loss/center         │     0.0003393494407646358      │
+│        val/loss/offset         │     0.00047013224684633315     │
+│    val/metrics/IoU_vehicle     │      0.30239999294281006       │
+│  val/metrics/IoU_vehicle@0.40  │      0.30239999294281006       │
+│  val/metrics/IoU_vehicle@0.45  │       0.2976999878883362       │
+│  val/metrics/IoU_vehicle@0.50  │       0.2678999900817871       │
+│   val/metrics/Max threshold    │       0.4000000059604645       │
+│        val/metrics/mIoU        │      0.30239999294281006       │
+│       val/num_gaussians        │        3653.10009765625        │
+└────────────────────────────────┴────────────────────────────────┘
+
+=== scenesplit_scene_1063 ===
+Seed set to 2025
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+IPU available: False, using: 0 IPUs
+HPU available: False, using: 0 HPUs
+`Trainer(limit_train_batches=1.0)` was configured so 100% of the batches per epoch will be used..
+`Trainer(limit_val_batches=1.0)` was configured so 100% of the batches will be used..
+`Trainer(val_check_interval=1.0)` was configured so validation will run at the end of the training epoch..
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
+Loaded pretrained weights for efficientnet-b4
+Loaded pretrained weights for efficientnet-b4
+Validation: |          | 0/? [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: The ``compute`` method of metric IoUMetric was called before the ``update`` method which may lead to errors, as metric states have not yet been updated.
+  warnings.warn(*args, **kwargs)
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation:   0%|          | 0/20 [00:00<?, ?it/s]Validation DataLoader 0:   0%|          | 0/20 [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4382.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/data.py:77: Trying to infer the `batch_size` from an ambiguous collection. The batch size we found is 2. To avoid any miscalculations, use `self.log(..., batch_size=batch_size)`.
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/center', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/offset', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/bev', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/num_gaussians', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0:   5%|▌         | 1/20 [00:00<00:08,  2.36it/s]Validation DataLoader 0:  10%|█         | 2/20 [00:00<00:04,  4.16it/s]Validation DataLoader 0:  15%|█▌        | 3/20 [00:00<00:03,  5.60it/s]Validation DataLoader 0:  20%|██        | 4/20 [00:00<00:02,  6.75it/s]Validation DataLoader 0:  25%|██▌       | 5/20 [00:00<00:01,  7.71it/s]Validation DataLoader 0:  30%|███       | 6/20 [00:00<00:01,  8.51it/s]Validation DataLoader 0:  35%|███▌      | 7/20 [00:00<00:01,  9.20it/s]Validation DataLoader 0:  40%|████      | 8/20 [00:00<00:01,  9.82it/s]Validation DataLoader 0:  45%|████▌     | 9/20 [00:00<00:01, 10.37it/s]Validation DataLoader 0:  50%|█████     | 10/20 [00:00<00:00, 10.86it/s]Validation DataLoader 0:  55%|█████▌    | 11/20 [00:00<00:00, 11.29it/s]Validation DataLoader 0:  60%|██████    | 12/20 [00:01<00:00, 11.65it/s]Validation DataLoader 0:  65%|██████▌   | 13/20 [00:01<00:00, 11.97it/s]Validation DataLoader 0:  70%|███████   | 14/20 [00:01<00:00, 12.26it/s]Validation DataLoader 0:  75%|███████▌  | 15/20 [00:01<00:00, 12.52it/s]Validation DataLoader 0:  80%|████████  | 16/20 [00:01<00:00, 12.76it/s]Validation DataLoader 0:  85%|████████▌ | 17/20 [00:01<00:00, 12.98it/s]Validation DataLoader 0:  90%|█████████ | 18/20 [00:01<00:00, 13.18it/s]Validation DataLoader 0:  95%|█████████▌| 19/20 [00:01<00:00, 13.37it/s]Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.54it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.50it/s]
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃        Validate metric         ┃          DataLoader 0          ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│   train/metrics/IoU_vehicle    │              0.0               │
+│ train/metrics/IoU_vehicle@0.40 │              0.0               │
+│ train/metrics/IoU_vehicle@0.45 │              0.0               │
+│ train/metrics/IoU_vehicle@0.50 │              0.0               │
+│  train/metrics/Max threshold   │       0.4000000059604645       │
+│       train/metrics/mIoU       │              0.0               │
+│            val/loss            │     0.0014182674931362271      │
+│          val/loss/bev          │     0.0009248832939192653      │
+│        val/loss/center         │     0.0001455434539820999      │
+│        val/loss/offset         │     0.0003478408034425229      │
+│    val/metrics/IoU_vehicle     │       0.4138000011444092       │
+│  val/metrics/IoU_vehicle@0.40  │       0.4138000011444092       │
+│  val/metrics/IoU_vehicle@0.45  │      0.40470001101493835       │
+│  val/metrics/IoU_vehicle@0.50  │       0.3528999984264374       │
+│   val/metrics/Max threshold    │       0.4000000059604645       │
+│        val/metrics/mIoU        │       0.4138000011444092       │
+│       val/num_gaussians        │       3387.324951171875        │
+└────────────────────────────────┴────────────────────────────────┘
+
+=== scenesplit_scene_1064 ===
+Seed set to 2025
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+IPU available: False, using: 0 IPUs
+HPU available: False, using: 0 HPUs
+`Trainer(limit_train_batches=1.0)` was configured so 100% of the batches per epoch will be used..
+`Trainer(limit_val_batches=1.0)` was configured so 100% of the batches will be used..
+`Trainer(val_check_interval=1.0)` was configured so validation will run at the end of the training epoch..
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
+Loaded pretrained weights for efficientnet-b4
+Loaded pretrained weights for efficientnet-b4
+Validation: |          | 0/? [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: The ``compute`` method of metric IoUMetric was called before the ``update`` method which may lead to errors, as metric states have not yet been updated.
+  warnings.warn(*args, **kwargs)
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation:   0%|          | 0/20 [00:00<?, ?it/s]Validation DataLoader 0:   0%|          | 0/20 [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4382.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/data.py:77: Trying to infer the `batch_size` from an ambiguous collection. The batch size we found is 2. To avoid any miscalculations, use `self.log(..., batch_size=batch_size)`.
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/center', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/offset', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/bev', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/num_gaussians', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0:   5%|▌         | 1/20 [00:00<00:07,  2.48it/s]Validation DataLoader 0:  10%|█         | 2/20 [00:00<00:04,  4.35it/s]Validation DataLoader 0:  15%|█▌        | 3/20 [00:00<00:02,  5.81it/s]Validation DataLoader 0:  20%|██        | 4/20 [00:00<00:02,  6.99it/s]Validation DataLoader 0:  25%|██▌       | 5/20 [00:00<00:01,  7.95it/s]Validation DataLoader 0:  30%|███       | 6/20 [00:00<00:01,  8.76it/s]Validation DataLoader 0:  35%|███▌      | 7/20 [00:00<00:01,  9.45it/s]Validation DataLoader 0:  40%|████      | 8/20 [00:00<00:01, 10.04it/s]Validation DataLoader 0:  45%|████▌     | 9/20 [00:00<00:01, 10.56it/s]Validation DataLoader 0:  50%|█████     | 10/20 [00:00<00:00, 11.04it/s]Validation DataLoader 0:  55%|█████▌    | 11/20 [00:00<00:00, 11.47it/s]Validation DataLoader 0:  60%|██████    | 12/20 [00:01<00:00, 11.85it/s]Validation DataLoader 0:  65%|██████▌   | 13/20 [00:01<00:00, 12.20it/s]Validation DataLoader 0:  70%|███████   | 14/20 [00:01<00:00, 12.49it/s]Validation DataLoader 0:  75%|███████▌  | 15/20 [00:01<00:00, 12.76it/s]Validation DataLoader 0:  80%|████████  | 16/20 [00:01<00:00, 12.99it/s]Validation DataLoader 0:  85%|████████▌ | 17/20 [00:01<00:00, 13.22it/s]Validation DataLoader 0:  90%|█████████ | 18/20 [00:01<00:00, 13.41it/s]Validation DataLoader 0:  95%|█████████▌| 19/20 [00:01<00:00, 13.60it/s]Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.77it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.73it/s]
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃        Validate metric         ┃          DataLoader 0          ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│   train/metrics/IoU_vehicle    │              0.0               │
+│ train/metrics/IoU_vehicle@0.40 │              0.0               │
+│ train/metrics/IoU_vehicle@0.45 │              0.0               │
+│ train/metrics/IoU_vehicle@0.50 │              0.0               │
+│  train/metrics/Max threshold   │       0.4000000059604645       │
+│       train/metrics/mIoU       │              0.0               │
+│            val/loss            │     0.0032827812246978283      │
+│          val/loss/bev          │     0.0023434774484485388      │
+│        val/loss/center         │     0.00039902530261315405     │
+│        val/loss/offset         │     0.0005402786773629487      │
+│    val/metrics/IoU_vehicle     │      0.34689998626708984       │
+│  val/metrics/IoU_vehicle@0.40  │      0.34689998626708984       │
+│  val/metrics/IoU_vehicle@0.45  │       0.3273000121116638       │
+│  val/metrics/IoU_vehicle@0.50  │      0.28529998660087585       │
+│   val/metrics/Max threshold    │       0.4000000059604645       │
+│        val/metrics/mIoU        │      0.34689998626708984       │
+│       val/num_gaussians        │       3800.324951171875        │
+└────────────────────────────────┴────────────────────────────────┘
+
+=== scenesplit_scene_1065 ===
+Seed set to 2025
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+IPU available: False, using: 0 IPUs
+HPU available: False, using: 0 HPUs
+`Trainer(limit_train_batches=1.0)` was configured so 100% of the batches per epoch will be used..
+`Trainer(limit_val_batches=1.0)` was configured so 100% of the batches will be used..
+`Trainer(val_check_interval=1.0)` was configured so validation will run at the end of the training epoch..
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
+Loaded pretrained weights for efficientnet-b4
+Loaded pretrained weights for efficientnet-b4
+Validation: |          | 0/? [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: The ``compute`` method of metric IoUMetric was called before the ``update`` method which may lead to errors, as metric states have not yet been updated.
+  warnings.warn(*args, **kwargs)
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation:   0%|          | 0/20 [00:00<?, ?it/s]Validation DataLoader 0:   0%|          | 0/20 [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4382.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/data.py:77: Trying to infer the `batch_size` from an ambiguous collection. The batch size we found is 2. To avoid any miscalculations, use `self.log(..., batch_size=batch_size)`.
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/center', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/offset', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/bev', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/num_gaussians', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0:   5%|▌         | 1/20 [00:00<00:07,  2.43it/s]Validation DataLoader 0:  10%|█         | 2/20 [00:00<00:04,  4.29it/s]Validation DataLoader 0:  15%|█▌        | 3/20 [00:00<00:02,  5.75it/s]Validation DataLoader 0:  20%|██        | 4/20 [00:00<00:02,  6.93it/s]Validation DataLoader 0:  25%|██▌       | 5/20 [00:00<00:01,  7.90it/s]Validation DataLoader 0:  30%|███       | 6/20 [00:00<00:01,  8.72it/s]Validation DataLoader 0:  35%|███▌      | 7/20 [00:00<00:01,  9.42it/s]Validation DataLoader 0:  40%|████      | 8/20 [00:00<00:01, 10.01it/s]Validation DataLoader 0:  45%|████▌     | 9/20 [00:00<00:01, 10.53it/s]Validation DataLoader 0:  50%|█████     | 10/20 [00:00<00:00, 10.98it/s]Validation DataLoader 0:  55%|█████▌    | 11/20 [00:00<00:00, 11.38it/s]Validation DataLoader 0:  60%|██████    | 12/20 [00:01<00:00, 11.77it/s]Validation DataLoader 0:  65%|██████▌   | 13/20 [00:01<00:00, 12.11it/s]Validation DataLoader 0:  70%|███████   | 14/20 [00:01<00:00, 12.42it/s]Validation DataLoader 0:  75%|███████▌  | 15/20 [00:01<00:00, 12.70it/s]Validation DataLoader 0:  80%|████████  | 16/20 [00:01<00:00, 12.96it/s]Validation DataLoader 0:  85%|████████▌ | 17/20 [00:01<00:00, 13.17it/s]Validation DataLoader 0:  90%|█████████ | 18/20 [00:01<00:00, 13.37it/s]Validation DataLoader 0:  95%|█████████▌| 19/20 [00:01<00:00, 13.54it/s]Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.71it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.67it/s]
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃        Validate metric         ┃          DataLoader 0          ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│   train/metrics/IoU_vehicle    │              0.0               │
+│ train/metrics/IoU_vehicle@0.40 │              0.0               │
+│ train/metrics/IoU_vehicle@0.45 │              0.0               │
+│ train/metrics/IoU_vehicle@0.50 │              0.0               │
+│  train/metrics/Max threshold   │       0.4000000059604645       │
+│       train/metrics/mIoU       │              0.0               │
+│            val/loss            │      0.002043504035100341      │
+│          val/loss/bev          │     0.0015407368773594499      │
+│        val/loss/center         │     0.0002191414387198165      │
+│        val/loss/offset         │     0.0002836255880538374      │
+│    val/metrics/IoU_vehicle     │       0.3330000042915344       │
+│  val/metrics/IoU_vehicle@0.40  │       0.3131999969482422       │
+│  val/metrics/IoU_vehicle@0.45  │       0.3330000042915344       │
+│  val/metrics/IoU_vehicle@0.50  │       0.3190000057220459       │
+│   val/metrics/Max threshold    │      0.44999998807907104       │
+│        val/metrics/mIoU        │       0.3330000042915344       │
+│       val/num_gaussians        │        3463.10009765625        │
+└────────────────────────────────┴────────────────────────────────┘
+
+=== scenesplit_scene_1066 ===
+Seed set to 2025
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+IPU available: False, using: 0 IPUs
+HPU available: False, using: 0 HPUs
+`Trainer(limit_train_batches=1.0)` was configured so 100% of the batches per epoch will be used..
+`Trainer(limit_val_batches=1.0)` was configured so 100% of the batches will be used..
+`Trainer(val_check_interval=1.0)` was configured so validation will run at the end of the training epoch..
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
+Loaded pretrained weights for efficientnet-b4
+Loaded pretrained weights for efficientnet-b4
+Validation: |          | 0/? [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: The ``compute`` method of metric IoUMetric was called before the ``update`` method which may lead to errors, as metric states have not yet been updated.
+  warnings.warn(*args, **kwargs)
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation:   0%|          | 0/20 [00:00<?, ?it/s]Validation DataLoader 0:   0%|          | 0/20 [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4382.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/data.py:77: Trying to infer the `batch_size` from an ambiguous collection. The batch size we found is 2. To avoid any miscalculations, use `self.log(..., batch_size=batch_size)`.
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/center', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/offset', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/bev', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/num_gaussians', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0:   5%|▌         | 1/20 [00:00<00:07,  2.48it/s]Validation DataLoader 0:  10%|█         | 2/20 [00:00<00:04,  4.36it/s]Validation DataLoader 0:  15%|█▌        | 3/20 [00:00<00:02,  5.84it/s]Validation DataLoader 0:  20%|██        | 4/20 [00:00<00:02,  7.03it/s]Validation DataLoader 0:  25%|██▌       | 5/20 [00:00<00:01,  8.01it/s]Validation DataLoader 0:  30%|███       | 6/20 [00:00<00:01,  8.83it/s]Validation DataLoader 0:  35%|███▌      | 7/20 [00:00<00:01,  9.52it/s]Validation DataLoader 0:  40%|████      | 8/20 [00:00<00:01, 10.11it/s]Validation DataLoader 0:  45%|████▌     | 9/20 [00:00<00:01, 10.64it/s]Validation DataLoader 0:  50%|█████     | 10/20 [00:00<00:00, 11.09it/s]Validation DataLoader 0:  55%|█████▌    | 11/20 [00:00<00:00, 11.49it/s]Validation DataLoader 0:  60%|██████    | 12/20 [00:01<00:00, 11.86it/s]Validation DataLoader 0:  65%|██████▌   | 13/20 [00:01<00:00, 12.20it/s]Validation DataLoader 0:  70%|███████   | 14/20 [00:01<00:00, 12.52it/s]Validation DataLoader 0:  75%|███████▌  | 15/20 [00:01<00:00, 12.81it/s]Validation DataLoader 0:  80%|████████  | 16/20 [00:01<00:00, 13.07it/s]Validation DataLoader 0:  85%|████████▌ | 17/20 [00:01<00:00, 13.30it/s]Validation DataLoader 0:  90%|█████████ | 18/20 [00:01<00:00, 13.50it/s]Validation DataLoader 0:  95%|█████████▌| 19/20 [00:01<00:00, 13.69it/s]Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.86it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.82it/s]
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃        Validate metric         ┃          DataLoader 0          ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│   train/metrics/IoU_vehicle    │              0.0               │
+│ train/metrics/IoU_vehicle@0.40 │              0.0               │
+│ train/metrics/IoU_vehicle@0.45 │              0.0               │
+│ train/metrics/IoU_vehicle@0.50 │              0.0               │
+│  train/metrics/Max threshold   │       0.4000000059604645       │
+│       train/metrics/mIoU       │              0.0               │
+│            val/loss            │      0.007225724868476391      │
+│          val/loss/bev          │      0.005621807649731636      │
+│        val/loss/center         │      0.000780500122345984      │
+│        val/loss/offset         │     0.0008234170381911099      │
+│    val/metrics/IoU_vehicle     │       0.2540000081062317       │
+│  val/metrics/IoU_vehicle@0.40  │       0.2540000081062317       │
+│  val/metrics/IoU_vehicle@0.45  │      0.24160000681877136       │
+│  val/metrics/IoU_vehicle@0.50  │      0.20810000598430634       │
+│   val/metrics/Max threshold    │       0.4000000059604645       │
+│        val/metrics/mIoU        │       0.2540000081062317       │
+│       val/num_gaussians        │            3636.25             │
+└────────────────────────────────┴────────────────────────────────┘
+
+=== scenesplit_scene_1067 ===
+Seed set to 2025
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+IPU available: False, using: 0 IPUs
+HPU available: False, using: 0 HPUs
+`Trainer(limit_train_batches=1.0)` was configured so 100% of the batches per epoch will be used..
+`Trainer(limit_val_batches=1.0)` was configured so 100% of the batches will be used..
+`Trainer(val_check_interval=1.0)` was configured so validation will run at the end of the training epoch..
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
+Loaded pretrained weights for efficientnet-b4
+Loaded pretrained weights for efficientnet-b4
+Validation: |          | 0/? [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: The ``compute`` method of metric IoUMetric was called before the ``update`` method which may lead to errors, as metric states have not yet been updated.
+  warnings.warn(*args, **kwargs)
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation:   0%|          | 0/20 [00:00<?, ?it/s]Validation DataLoader 0:   0%|          | 0/20 [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4382.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/data.py:77: Trying to infer the `batch_size` from an ambiguous collection. The batch size we found is 2. To avoid any miscalculations, use `self.log(..., batch_size=batch_size)`.
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/center', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/offset', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/bev', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/num_gaussians', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0:   5%|▌         | 1/20 [00:00<00:08,  2.33it/s]Validation DataLoader 0:  10%|█         | 2/20 [00:00<00:04,  4.12it/s]Validation DataLoader 0:  15%|█▌        | 3/20 [00:00<00:03,  5.54it/s]Validation DataLoader 0:  20%|██        | 4/20 [00:00<00:02,  6.68it/s]Validation DataLoader 0:  25%|██▌       | 5/20 [00:00<00:01,  7.64it/s]Validation DataLoader 0:  30%|███       | 6/20 [00:00<00:01,  8.44it/s]Validation DataLoader 0:  35%|███▌      | 7/20 [00:00<00:01,  9.12it/s]Validation DataLoader 0:  40%|████      | 8/20 [00:00<00:01,  9.71it/s]Validation DataLoader 0:  45%|████▌     | 9/20 [00:00<00:01, 10.23it/s]Validation DataLoader 0:  50%|█████     | 10/20 [00:00<00:00, 10.68it/s]Validation DataLoader 0:  55%|█████▌    | 11/20 [00:00<00:00, 11.08it/s]Validation DataLoader 0:  60%|██████    | 12/20 [00:01<00:00, 11.44it/s]Validation DataLoader 0:  65%|██████▌   | 13/20 [00:01<00:00, 11.76it/s]Validation DataLoader 0:  70%|███████   | 14/20 [00:01<00:00, 12.07it/s]Validation DataLoader 0:  75%|███████▌  | 15/20 [00:01<00:00, 12.36it/s]Validation DataLoader 0:  80%|████████  | 16/20 [00:01<00:00, 12.62it/s]Validation DataLoader 0:  85%|████████▌ | 17/20 [00:01<00:00, 12.86it/s]Validation DataLoader 0:  90%|█████████ | 18/20 [00:01<00:00, 13.09it/s]Validation DataLoader 0:  95%|█████████▌| 19/20 [00:01<00:00, 13.28it/s]Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.45it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.42it/s]
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃        Validate metric         ┃          DataLoader 0          ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│   train/metrics/IoU_vehicle    │              0.0               │
+│ train/metrics/IoU_vehicle@0.40 │              0.0               │
+│ train/metrics/IoU_vehicle@0.45 │              0.0               │
+│ train/metrics/IoU_vehicle@0.50 │              0.0               │
+│  train/metrics/Max threshold   │       0.4000000059604645       │
+│       train/metrics/mIoU       │              0.0               │
+│            val/loss            │      0.006501858122646809      │
+│          val/loss/bev          │      0.005049834959208965      │
+│        val/loss/center         │     0.0005650866078212857      │
+│        val/loss/offset         │      0.000886937603354454      │
+│    val/metrics/IoU_vehicle     │       0.3472000062465668       │
+│  val/metrics/IoU_vehicle@0.40  │       0.3472000062465668       │
+│  val/metrics/IoU_vehicle@0.45  │       0.3305000066757202       │
+│  val/metrics/IoU_vehicle@0.50  │      0.30410000681877136       │
+│   val/metrics/Max threshold    │       0.4000000059604645       │
+│        val/metrics/mIoU        │       0.3472000062465668       │
+│       val/num_gaussians        │            3278.375            │
+└────────────────────────────────┴────────────────────────────────┘
+
+=== scenesplit_scene_1068 ===
+Seed set to 2025
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+IPU available: False, using: 0 IPUs
+HPU available: False, using: 0 HPUs
+`Trainer(limit_train_batches=1.0)` was configured so 100% of the batches per epoch will be used..
+`Trainer(limit_val_batches=1.0)` was configured so 100% of the batches will be used..
+`Trainer(val_check_interval=1.0)` was configured so validation will run at the end of the training epoch..
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
+Loaded pretrained weights for efficientnet-b4
+Loaded pretrained weights for efficientnet-b4
+Validation: |          | 0/? [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: The ``compute`` method of metric IoUMetric was called before the ``update`` method which may lead to errors, as metric states have not yet been updated.
+  warnings.warn(*args, **kwargs)
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation:   0%|          | 0/20 [00:00<?, ?it/s]Validation DataLoader 0:   0%|          | 0/20 [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4382.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/data.py:77: Trying to infer the `batch_size` from an ambiguous collection. The batch size we found is 2. To avoid any miscalculations, use `self.log(..., batch_size=batch_size)`.
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/center', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/offset', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/bev', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/num_gaussians', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0:   5%|▌         | 1/20 [00:00<00:07,  2.41it/s]Validation DataLoader 0:  10%|█         | 2/20 [00:00<00:04,  4.26it/s]Validation DataLoader 0:  15%|█▌        | 3/20 [00:00<00:02,  5.72it/s]Validation DataLoader 0:  20%|██        | 4/20 [00:00<00:02,  6.89it/s]Validation DataLoader 0:  25%|██▌       | 5/20 [00:00<00:01,  7.85it/s]Validation DataLoader 0:  30%|███       | 6/20 [00:00<00:01,  8.66it/s]Validation DataLoader 0:  35%|███▌      | 7/20 [00:00<00:01,  9.35it/s]Validation DataLoader 0:  40%|████      | 8/20 [00:00<00:01,  9.94it/s]Validation DataLoader 0:  45%|████▌     | 9/20 [00:00<00:01, 10.45it/s]Validation DataLoader 0:  50%|█████     | 10/20 [00:00<00:00, 10.91it/s]Validation DataLoader 0:  55%|█████▌    | 11/20 [00:00<00:00, 11.31it/s]Validation DataLoader 0:  60%|██████    | 12/20 [00:01<00:00, 11.66it/s]Validation DataLoader 0:  65%|██████▌   | 13/20 [00:01<00:00, 11.98it/s]Validation DataLoader 0:  70%|███████   | 14/20 [00:01<00:00, 12.28it/s]Validation DataLoader 0:  75%|███████▌  | 15/20 [00:01<00:00, 12.54it/s]Validation DataLoader 0:  80%|████████  | 16/20 [00:01<00:00, 12.78it/s]Validation DataLoader 0:  85%|████████▌ | 17/20 [00:01<00:00, 13.03it/s]Validation DataLoader 0:  90%|█████████ | 18/20 [00:01<00:00, 13.24it/s]Validation DataLoader 0:  95%|█████████▌| 19/20 [00:01<00:00, 13.45it/s]Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.65it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.61it/s]
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃        Validate metric         ┃          DataLoader 0          ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│   train/metrics/IoU_vehicle    │              0.0               │
+│ train/metrics/IoU_vehicle@0.40 │              0.0               │
+│ train/metrics/IoU_vehicle@0.45 │              0.0               │
+│ train/metrics/IoU_vehicle@0.50 │              0.0               │
+│  train/metrics/Max threshold   │       0.4000000059604645       │
+│       train/metrics/mIoU       │              0.0               │
+│            val/loss            │      0.00699980091303587       │
+│          val/loss/bev          │      0.00540244160220027       │
+│        val/loss/center         │     0.0006598552572540939      │
+│        val/loss/offset         │      0.000937504053581506      │
+│    val/metrics/IoU_vehicle     │       0.3571999967098236       │
+│  val/metrics/IoU_vehicle@0.40  │       0.3571999967098236       │
+│  val/metrics/IoU_vehicle@0.45  │      0.35269999504089355       │
+│  val/metrics/IoU_vehicle@0.50  │       0.3248000144958496       │
+│   val/metrics/Max threshold    │       0.4000000059604645       │
+│        val/metrics/mIoU        │       0.3571999967098236       │
+│       val/num_gaussians        │       3416.074951171875        │
+└────────────────────────────────┴────────────────────────────────┘
+
+=== scenesplit_scene_1069 ===
+Seed set to 2025
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+IPU available: False, using: 0 IPUs
+HPU available: False, using: 0 HPUs
+`Trainer(limit_train_batches=1.0)` was configured so 100% of the batches per epoch will be used..
+`Trainer(limit_val_batches=1.0)` was configured so 100% of the batches will be used..
+`Trainer(val_check_interval=1.0)` was configured so validation will run at the end of the training epoch..
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
+Loaded pretrained weights for efficientnet-b4
+Loaded pretrained weights for efficientnet-b4
+Validation: |          | 0/? [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: The ``compute`` method of metric IoUMetric was called before the ``update`` method which may lead to errors, as metric states have not yet been updated.
+  warnings.warn(*args, **kwargs)
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation:   0%|          | 0/20 [00:00<?, ?it/s]Validation DataLoader 0:   0%|          | 0/20 [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4382.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/data.py:77: Trying to infer the `batch_size` from an ambiguous collection. The batch size we found is 2. To avoid any miscalculations, use `self.log(..., batch_size=batch_size)`.
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/center', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/offset', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/bev', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/num_gaussians', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0:   5%|▌         | 1/20 [00:00<00:08,  2.37it/s]Validation DataLoader 0:  10%|█         | 2/20 [00:00<00:04,  4.21it/s]Validation DataLoader 0:  15%|█▌        | 3/20 [00:00<00:03,  5.66it/s]Validation DataLoader 0:  20%|██        | 4/20 [00:00<00:02,  6.85it/s]Validation DataLoader 0:  25%|██▌       | 5/20 [00:00<00:01,  7.83it/s]Validation DataLoader 0:  30%|███       | 6/20 [00:00<00:01,  8.64it/s]Validation DataLoader 0:  35%|███▌      | 7/20 [00:00<00:01,  9.31it/s]Validation DataLoader 0:  40%|████      | 8/20 [00:00<00:01,  9.90it/s]Validation DataLoader 0:  45%|████▌     | 9/20 [00:00<00:01, 10.42it/s]Validation DataLoader 0:  50%|█████     | 10/20 [00:00<00:00, 10.88it/s]Validation DataLoader 0:  55%|█████▌    | 11/20 [00:00<00:00, 11.29it/s]Validation DataLoader 0:  60%|██████    | 12/20 [00:01<00:00, 11.64it/s]Validation DataLoader 0:  65%|██████▌   | 13/20 [00:01<00:00, 11.97it/s]Validation DataLoader 0:  70%|███████   | 14/20 [00:01<00:00, 12.26it/s]Validation DataLoader 0:  75%|███████▌  | 15/20 [00:01<00:00, 12.52it/s]Validation DataLoader 0:  80%|████████  | 16/20 [00:01<00:00, 12.77it/s]Validation DataLoader 0:  85%|████████▌ | 17/20 [00:01<00:00, 12.98it/s]Validation DataLoader 0:  90%|█████████ | 18/20 [00:01<00:00, 13.18it/s]Validation DataLoader 0:  95%|█████████▌| 19/20 [00:01<00:00, 13.38it/s]Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.57it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.54it/s]
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃        Validate metric         ┃          DataLoader 0          ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│   train/metrics/IoU_vehicle    │              0.0               │
+│ train/metrics/IoU_vehicle@0.40 │              0.0               │
+│ train/metrics/IoU_vehicle@0.45 │              0.0               │
+│ train/metrics/IoU_vehicle@0.50 │              0.0               │
+│  train/metrics/Max threshold   │       0.4000000059604645       │
+│       train/metrics/mIoU       │              0.0               │
+│            val/loss            │      0.008895901031792164      │
+│          val/loss/bev          │      0.005755603313446045      │
+│        val/loss/center         │     0.0011745396768674254      │
+│        val/loss/offset         │     0.0019657579250633717      │
+│    val/metrics/IoU_vehicle     │       0.4864000082015991       │
+│  val/metrics/IoU_vehicle@0.40  │       0.4864000082015991       │
+│  val/metrics/IoU_vehicle@0.45  │       0.4781999886035919       │
+│  val/metrics/IoU_vehicle@0.50  │      0.44830000400543213       │
+│   val/metrics/Max threshold    │       0.4000000059604645       │
+│        val/metrics/mIoU        │       0.4864000082015991       │
+│       val/num_gaussians        │        4381.9248046875         │
+└────────────────────────────────┴────────────────────────────────┘
+
+=== scenesplit_scene_1070 ===
+Seed set to 2025
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+IPU available: False, using: 0 IPUs
+HPU available: False, using: 0 HPUs
+`Trainer(limit_train_batches=1.0)` was configured so 100% of the batches per epoch will be used..
+`Trainer(limit_val_batches=1.0)` was configured so 100% of the batches will be used..
+`Trainer(val_check_interval=1.0)` was configured so validation will run at the end of the training epoch..
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
+Loaded pretrained weights for efficientnet-b4
+Loaded pretrained weights for efficientnet-b4
+Validation: |          | 0/? [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: The ``compute`` method of metric IoUMetric was called before the ``update`` method which may lead to errors, as metric states have not yet been updated.
+  warnings.warn(*args, **kwargs)
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation:   0%|          | 0/21 [00:00<?, ?it/s]Validation DataLoader 0:   0%|          | 0/21 [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4382.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/data.py:77: Trying to infer the `batch_size` from an ambiguous collection. The batch size we found is 2. To avoid any miscalculations, use `self.log(..., batch_size=batch_size)`.
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/center', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/offset', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/bev', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/num_gaussians', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0:   5%|▍         | 1/21 [00:00<00:08,  2.37it/s]Validation DataLoader 0:  10%|▉         | 2/21 [00:00<00:04,  4.18it/s]Validation DataLoader 0:  14%|█▍        | 3/21 [00:00<00:03,  5.63it/s]Validation DataLoader 0:  19%|█▉        | 4/21 [00:00<00:02,  6.81it/s]Validation DataLoader 0:  24%|██▍       | 5/21 [00:00<00:02,  7.78it/s]Validation DataLoader 0:  29%|██▊       | 6/21 [00:00<00:01,  8.61it/s]Validation DataLoader 0:  33%|███▎      | 7/21 [00:00<00:01,  9.32it/s]Validation DataLoader 0:  38%|███▊      | 8/21 [00:00<00:01,  9.92it/s]Validation DataLoader 0:  43%|████▎     | 9/21 [00:00<00:01, 10.43it/s]Validation DataLoader 0:  48%|████▊     | 10/21 [00:00<00:01, 10.89it/s]Validation DataLoader 0:  52%|█████▏    | 11/21 [00:00<00:00, 11.29it/s]Validation DataLoader 0:  57%|█████▋    | 12/21 [00:01<00:00, 11.65it/s]Validation DataLoader 0:  62%|██████▏   | 13/21 [00:01<00:00, 11.96it/s]Validation DataLoader 0:  67%|██████▋   | 14/21 [00:01<00:00, 12.26it/s]Validation DataLoader 0:  71%|███████▏  | 15/21 [00:01<00:00, 12.52it/s]Validation DataLoader 0:  76%|███████▌  | 16/21 [00:01<00:00, 12.75it/s]Validation DataLoader 0:  81%|████████  | 17/21 [00:01<00:00, 12.97it/s]Validation DataLoader 0:  86%|████████▌ | 18/21 [00:01<00:00, 13.17it/s]Validation DataLoader 0:  90%|█████████ | 19/21 [00:01<00:00, 13.35it/s]Validation DataLoader 0:  95%|█████████▌| 20/21 [00:01<00:00, 13.52it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/data.py:77: Trying to infer the `batch_size` from an ambiguous collection. The batch size we found is 1. To avoid any miscalculations, use `self.log(..., batch_size=batch_size)`.
+Validation DataLoader 0: 100%|██████████| 21/21 [00:01<00:00, 13.89it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0: 100%|██████████| 21/21 [00:01<00:00, 13.86it/s]
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃        Validate metric         ┃          DataLoader 0          ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│   train/metrics/IoU_vehicle    │              0.0               │
+│ train/metrics/IoU_vehicle@0.40 │              0.0               │
+│ train/metrics/IoU_vehicle@0.45 │              0.0               │
+│ train/metrics/IoU_vehicle@0.50 │              0.0               │
+│  train/metrics/Max threshold   │       0.4000000059604645       │
+│       train/metrics/mIoU       │              0.0               │
+│            val/loss            │      0.004208835307508707      │
+│          val/loss/bev          │      0.002594741526991129      │
+│        val/loss/center         │     0.0005180664011277258      │
+│        val/loss/offset         │     0.0010960270883515477      │
+│    val/metrics/IoU_vehicle     │       0.4903999865055084       │
+│  val/metrics/IoU_vehicle@0.40  │      0.48410001397132874       │
+│  val/metrics/IoU_vehicle@0.45  │       0.4903999865055084       │
+│  val/metrics/IoU_vehicle@0.50  │       0.4569000005722046       │
+│   val/metrics/Max threshold    │      0.44999998807907104       │
+│        val/metrics/mIoU        │       0.4903999865055084       │
+│       val/num_gaussians        │       3762.341552734375        │
+└────────────────────────────────┴────────────────────────────────┘
+
+=== scenesplit_scene_1071 ===
+Seed set to 2025
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+IPU available: False, using: 0 IPUs
+HPU available: False, using: 0 HPUs
+`Trainer(limit_train_batches=1.0)` was configured so 100% of the batches per epoch will be used..
+`Trainer(limit_val_batches=1.0)` was configured so 100% of the batches will be used..
+`Trainer(val_check_interval=1.0)` was configured so validation will run at the end of the training epoch..
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
+Loaded pretrained weights for efficientnet-b4
+Loaded pretrained weights for efficientnet-b4
+Validation: |          | 0/? [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: The ``compute`` method of metric IoUMetric was called before the ``update`` method which may lead to errors, as metric states have not yet been updated.
+  warnings.warn(*args, **kwargs)
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation:   0%|          | 0/20 [00:00<?, ?it/s]Validation DataLoader 0:   0%|          | 0/20 [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4382.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/data.py:77: Trying to infer the `batch_size` from an ambiguous collection. The batch size we found is 2. To avoid any miscalculations, use `self.log(..., batch_size=batch_size)`.
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/center', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/offset', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/bev', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/num_gaussians', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0:   5%|▌         | 1/20 [00:00<00:07,  2.40it/s]Validation DataLoader 0:  10%|█         | 2/20 [00:00<00:04,  4.24it/s]Validation DataLoader 0:  15%|█▌        | 3/20 [00:00<00:02,  5.68it/s]Validation DataLoader 0:  20%|██        | 4/20 [00:00<00:02,  6.85it/s]Validation DataLoader 0:  25%|██▌       | 5/20 [00:00<00:01,  7.84it/s]Validation DataLoader 0:  30%|███       | 6/20 [00:00<00:01,  8.67it/s]Validation DataLoader 0:  35%|███▌      | 7/20 [00:00<00:01,  9.40it/s]Validation DataLoader 0:  40%|████      | 8/20 [00:00<00:01, 10.02it/s]Validation DataLoader 0:  45%|████▌     | 9/20 [00:00<00:01, 10.54it/s]Validation DataLoader 0:  50%|█████     | 10/20 [00:00<00:00, 11.00it/s]Validation DataLoader 0:  55%|█████▌    | 11/20 [00:00<00:00, 11.40it/s]Validation DataLoader 0:  60%|██████    | 12/20 [00:01<00:00, 11.76it/s]Validation DataLoader 0:  65%|██████▌   | 13/20 [00:01<00:00, 12.07it/s]Validation DataLoader 0:  70%|███████   | 14/20 [00:01<00:00, 12.36it/s]Validation DataLoader 0:  75%|███████▌  | 15/20 [00:01<00:00, 12.62it/s]Validation DataLoader 0:  80%|████████  | 16/20 [00:01<00:00, 12.87it/s]Validation DataLoader 0:  85%|████████▌ | 17/20 [00:01<00:00, 13.08it/s]Validation DataLoader 0:  90%|█████████ | 18/20 [00:01<00:00, 13.28it/s]Validation DataLoader 0:  95%|█████████▌| 19/20 [00:01<00:00, 13.47it/s]Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.64it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.60it/s]
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃        Validate metric         ┃          DataLoader 0          ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│   train/metrics/IoU_vehicle    │              0.0               │
+│ train/metrics/IoU_vehicle@0.40 │              0.0               │
+│ train/metrics/IoU_vehicle@0.45 │              0.0               │
+│ train/metrics/IoU_vehicle@0.50 │              0.0               │
+│  train/metrics/Max threshold   │       0.4000000059604645       │
+│       train/metrics/mIoU       │              0.0               │
+│            val/loss            │     0.0033351252786815166      │
+│          val/loss/bev          │     0.0023115137591958046      │
+│        val/loss/center         │     0.0004629466275218874      │
+│        val/loss/offset         │     0.0005606649210676551      │
+│    val/metrics/IoU_vehicle     │       0.4323999881744385       │
+│  val/metrics/IoU_vehicle@0.40  │       0.4124000072479248       │
+│  val/metrics/IoU_vehicle@0.45  │       0.4323999881744385       │
+│  val/metrics/IoU_vehicle@0.50  │      0.41940000653266907       │
+│   val/metrics/Max threshold    │      0.44999998807907104       │
+│        val/metrics/mIoU        │       0.4323999881744385       │
+│       val/num_gaussians        │        3757.02490234375        │
+└────────────────────────────────┴────────────────────────────────┘
+
+=== scenesplit_scene_1072 ===
+Seed set to 2025
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+IPU available: False, using: 0 IPUs
+HPU available: False, using: 0 HPUs
+`Trainer(limit_train_batches=1.0)` was configured so 100% of the batches per epoch will be used..
+`Trainer(limit_val_batches=1.0)` was configured so 100% of the batches will be used..
+`Trainer(val_check_interval=1.0)` was configured so validation will run at the end of the training epoch..
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
+Loaded pretrained weights for efficientnet-b4
+Loaded pretrained weights for efficientnet-b4
+Validation: |          | 0/? [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: The ``compute`` method of metric IoUMetric was called before the ``update`` method which may lead to errors, as metric states have not yet been updated.
+  warnings.warn(*args, **kwargs)
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation:   0%|          | 0/20 [00:00<?, ?it/s]Validation DataLoader 0:   0%|          | 0/20 [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4382.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/data.py:77: Trying to infer the `batch_size` from an ambiguous collection. The batch size we found is 2. To avoid any miscalculations, use `self.log(..., batch_size=batch_size)`.
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/center', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/offset', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/bev', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/num_gaussians', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0:   5%|▌         | 1/20 [00:00<00:07,  2.40it/s]Validation DataLoader 0:  10%|█         | 2/20 [00:00<00:04,  4.24it/s]Validation DataLoader 0:  15%|█▌        | 3/20 [00:00<00:02,  5.68it/s]Validation DataLoader 0:  20%|██        | 4/20 [00:00<00:02,  6.86it/s]Validation DataLoader 0:  25%|██▌       | 5/20 [00:00<00:01,  7.81it/s]Validation DataLoader 0:  30%|███       | 6/20 [00:00<00:01,  8.63it/s]Validation DataLoader 0:  35%|███▌      | 7/20 [00:00<00:01,  9.34it/s]Validation DataLoader 0:  40%|████      | 8/20 [00:00<00:01,  9.96it/s]Validation DataLoader 0:  45%|████▌     | 9/20 [00:00<00:01, 10.51it/s]Validation DataLoader 0:  50%|█████     | 10/20 [00:00<00:00, 10.98it/s]Validation DataLoader 0:  55%|█████▌    | 11/20 [00:00<00:00, 11.38it/s]Validation DataLoader 0:  60%|██████    | 12/20 [00:01<00:00, 11.73it/s]Validation DataLoader 0:  65%|██████▌   | 13/20 [00:01<00:00, 12.06it/s]Validation DataLoader 0:  70%|███████   | 14/20 [00:01<00:00, 12.34it/s]Validation DataLoader 0:  75%|███████▌  | 15/20 [00:01<00:00, 12.60it/s]Validation DataLoader 0:  80%|████████  | 16/20 [00:01<00:00, 12.83it/s]Validation DataLoader 0:  85%|████████▌ | 17/20 [00:01<00:00, 13.05it/s]Validation DataLoader 0:  90%|█████████ | 18/20 [00:01<00:00, 13.25it/s]Validation DataLoader 0:  95%|█████████▌| 19/20 [00:01<00:00, 13.43it/s]Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.61it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.57it/s]
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃        Validate metric         ┃          DataLoader 0          ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│   train/metrics/IoU_vehicle    │              0.0               │
+│ train/metrics/IoU_vehicle@0.40 │              0.0               │
+│ train/metrics/IoU_vehicle@0.45 │              0.0               │
+│ train/metrics/IoU_vehicle@0.50 │              0.0               │
+│  train/metrics/Max threshold   │       0.4000000059604645       │
+│       train/metrics/mIoU       │              0.0               │
+│            val/loss            │      0.004680885002017021      │
+│          val/loss/bev          │      0.003534763352945447      │
+│        val/loss/center         │     0.00045059138210490346     │
+│        val/loss/offset         │     0.0006955303251743317      │
+│    val/metrics/IoU_vehicle     │      0.37369999289512634       │
+│  val/metrics/IoU_vehicle@0.40  │       0.3675000071525574       │
+│  val/metrics/IoU_vehicle@0.45  │      0.37369999289512634       │
+│  val/metrics/IoU_vehicle@0.50  │       0.3384999930858612       │
+│   val/metrics/Max threshold    │      0.44999998807907104       │
+│        val/metrics/mIoU        │      0.37369999289512634       │
+│       val/num_gaussians        │        3695.47509765625        │
+└────────────────────────────────┴────────────────────────────────┘
+
+=== scenesplit_scene_1073 ===
+Seed set to 2025
+GPU available: True (cuda), used: True
+TPU available: False, using: 0 TPU cores
+IPU available: False, using: 0 IPUs
+HPU available: False, using: 0 HPUs
+`Trainer(limit_train_batches=1.0)` was configured so 100% of the batches per epoch will be used..
+`Trainer(limit_val_batches=1.0)` was configured so 100% of the batches will be used..
+`Trainer(val_check_interval=1.0)` was configured so validation will run at the end of the training epoch..
+LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
+Loaded pretrained weights for efficientnet-b4
+Loaded pretrained weights for efficientnet-b4
+Validation: |          | 0/? [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torchmetrics/utilities/prints.py:43: UserWarning: The ``compute`` method of metric IoUMetric was called before the ``update`` method which may lead to errors, as metric states have not yet been updated.
+  warnings.warn(*args, **kwargs)
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('train/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation:   0%|          | 0/20 [00:00<?, ?it/s]Validation DataLoader 0:   0%|          | 0/20 [00:00<?, ?it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4382.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/utilities/data.py:77: Trying to infer the `batch_size` from an ambiguous collection. The batch size we found is 2. To avoid any miscalculations, use `self.log(..., batch_size=batch_size)`.
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/center', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/offset', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/loss/bev', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/num_gaussians', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0:   5%|▌         | 1/20 [00:00<00:07,  2.39it/s]Validation DataLoader 0:  10%|█         | 2/20 [00:00<00:04,  4.21it/s]Validation DataLoader 0:  15%|█▌        | 3/20 [00:00<00:03,  5.65it/s]Validation DataLoader 0:  20%|██        | 4/20 [00:00<00:02,  6.81it/s]Validation DataLoader 0:  25%|██▌       | 5/20 [00:00<00:01,  7.77it/s]Validation DataLoader 0:  30%|███       | 6/20 [00:00<00:01,  8.58it/s]Validation DataLoader 0:  35%|███▌      | 7/20 [00:00<00:01,  9.27it/s]Validation DataLoader 0:  40%|████      | 8/20 [00:00<00:01,  9.85it/s]Validation DataLoader 0:  45%|████▌     | 9/20 [00:00<00:01, 10.39it/s]Validation DataLoader 0:  50%|█████     | 10/20 [00:00<00:00, 10.87it/s]Validation DataLoader 0:  55%|█████▌    | 11/20 [00:00<00:00, 11.28it/s]Validation DataLoader 0:  60%|██████    | 12/20 [00:01<00:00, 11.66it/s]Validation DataLoader 0:  65%|██████▌   | 13/20 [00:01<00:00, 11.97it/s]Validation DataLoader 0:  70%|███████   | 14/20 [00:01<00:00, 12.26it/s]Validation DataLoader 0:  75%|███████▌  | 15/20 [00:01<00:00, 12.52it/s]Validation DataLoader 0:  80%|████████  | 16/20 [00:01<00:00, 12.76it/s]Validation DataLoader 0:  85%|████████▌ | 17/20 [00:01<00:00, 12.97it/s]Validation DataLoader 0:  90%|█████████ | 18/20 [00:01<00:00, 13.16it/s]Validation DataLoader 0:  95%|█████████▌| 19/20 [00:01<00:00, 13.34it/s]Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.51it/s]/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/Max threshold', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.40', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.45', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/IoU_vehicle@0.50', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+/home/hamdy/miniforge3/envs/vision/lib/python3.11/site-packages/pytorch_lightning/core/module.py:491: You called `self.log('val/metrics/mIoU', ..., logger=True)` but have no logger configured. You can enable one by doing `Trainer(logger=ALogger(...))`
+Validation DataLoader 0: 100%|██████████| 20/20 [00:01<00:00, 13.47it/s]
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃        Validate metric         ┃          DataLoader 0          ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│   train/metrics/IoU_vehicle    │              0.0               │
+│ train/metrics/IoU_vehicle@0.40 │              0.0               │
+│ train/metrics/IoU_vehicle@0.45 │              0.0               │
+│ train/metrics/IoU_vehicle@0.50 │              0.0               │
+│  train/metrics/Max threshold   │       0.4000000059604645       │
+│       train/metrics/mIoU       │              0.0               │
+│            val/loss            │      0.018991053104400635      │
+│          val/loss/bev          │      0.014964034780859947      │
+│        val/loss/center         │     0.0014973762445151806      │
+│        val/loss/offset         │     0.0025296418461948633      │
+│    val/metrics/IoU_vehicle     │      0.37779998779296875       │
+│  val/metrics/IoU_vehicle@0.40  │      0.37779998779296875       │
+│  val/metrics/IoU_vehicle@0.45  │       0.3653999865055084       │
+│  val/metrics/IoU_vehicle@0.50  │       0.3327000141143799       │
+│   val/metrics/Max threshold    │       0.4000000059604645       │
+│        val/metrics/mIoU        │      0.37779998779296875       │
+│       val/num_gaussians        │        4197.9248046875         │
+└────────────────────────────────┴────────────────────────────────┘
+

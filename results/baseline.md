@@ -12,15 +12,190 @@ containing "rain" / "night", remainder is day-clear.
 |---|-------|------|-----------|---------|------|-------|-----------|
 | R1 | Camera-only (upstream ckpt `effb4_224_480_2`) | nuScenes-mini | `mini_val`, 81 samples | 45.13 | — | — | — |
 | R2 | Camera-only (upstream ckpt `effb4_224_480_2`) | nuScenes trainval | `val`, 150 scenes | **41.37** | **40.85** | **39.81** | **41.58** |
-| R4 | Camera-only control, head-only Stage 1 on mini | nuScenes trainval | `val`, 150 scenes | 40.83 | 40.45 | 38.95 | 41.01 |
-| R3 | **Radar–camera fusion**, Stage 1 on mini | nuScenes trainval | `val`, 150 scenes | **42.03** | **41.59** | **41.05** | **42.19** |
-| | **Δ (R3 − R4)** | | | **+1.20** | **+1.14** | **+2.10** | **+1.18** |
+| R4 | Camera-only control, head-only Stage 1 on mini, **3 seeds** | nuScenes trainval | `val_clean`, 146 scenes | 40.72 ±0.03 | 40.30 ±0.13 | 38.75 ±0.18 | 40.94 ±0.04 |
+| R3 | **Radar–camera fusion**, Stage 1 on mini, **3 seeds** | nuScenes trainval | `val_clean`, 146 scenes | **42.24 ±0.36** | **41.79 ±0.30** | **42.61 ±1.35** | **42.41 ±0.39** |
+| | **Δ (R3 − R4)** | | | **+1.52** | **+1.50** | **+3.86** | **+1.47** |
+
+R3 and R4 are means over seeds 2025/2026/2027 (±  sample standard deviation),
+reported on `val_clean`, which removes the 4 scenes they saw during mini training
+— see the contamination note below. R2 on the same splits scores
+41.29 / 40.85 / 39.81 / 41.49.
 
 R2 is the baseline the fusion model must beat. Scene counts per condition:
 rain 27, night 15, day-clear 111 (rain ∩ night = 3).
 
 `mini_val` in R1 is 2 scenes, so it is not comparable to anything else here; its
 only job was to prove the reproduction still runs.
+
+### ⚠️ R3 and R4 are contaminated on `val`; use the clean rows below
+
+nuScenes' mini splits are **subsets of the full splits**, and not in the tidy way
+the names suggest:
+
+```
+mini_val   ∩ val = scene-0103, scene-0916     (checkpoint selection saw these)
+mini_train ∩ val = scene-0553, scene-0796     (training saw these)
+```
+
+Every model trained on nuScenes-mini — which per D5 is all W3/W4 development —
+has therefore seen 4 of the 150 scenes it is evaluated on above, two of them as
+training data. That is ~161 of ~6045 val samples, **2.7% of the split**.
+
+Three things bound the damage, and none of them is a reason to leave the numbers
+uncorrected:
+
+- It hits **R3 and R4 identically** (same `mini_train`, same schedule, same seed),
+  so the Δ that carries the result is largely insulated. The absolute numbers are
+  what is compromised.
+- **All four scenes are day-clear.** `val_night` and `val_rain` contain no mini
+  scene at all, so the night and rain columns — including the night result — were
+  never contaminated.
+- R2 is an upstream checkpoint trained on the real `train` split, so it is clean
+  by construction; it is only listed against the same splits for comparability.
+
+`scripts/make_clean_splits.py` derives `val_clean` (146 scenes) and
+`val_day_clear_clean` (107) by removing all 10 mini scenes; `val_rain` and
+`val_night` come back unchanged, which is itself the check that the night result
+never depended on this. W5/W6 models trained on the real `train` split need none
+of it and should keep using the original splits.
+
+**What correcting it changed.** Every model was re-evaluated on the clean splits.
+Both readings, for the seed-2025 pair (the headline table reports 3-seed means):
+
+| | Overall | Rain | Night | Day-clear |
+|---|---|---|---|---|
+| R2 on `val` (150) | 41.37 | 40.85 | 39.81 | 41.58 |
+| R2 on `val_clean` (146) | 41.29 | 40.85 | 39.81 | 41.49 |
+| R3 on `val` | 42.03 | 41.59 | 41.05 | 42.19 |
+| R3 on `val_clean` | 41.90 | 41.59 | 41.05 | 42.03 |
+| R4 on `val` | 40.83 | 40.45 | 38.95 | 41.01 |
+| R4 on `val_clean` | 40.75 | 40.45 | 38.95 | 40.90 |
+| **Δ (R3−R4) on `val`** | +1.20 | +1.14 | +2.10 | +1.18 |
+| **Δ (R3−R4) on `val_clean`** | **+1.15** | **+1.14** | **+2.10** | **+1.13** |
+
+The delta moves by 0.05 overall and not at all on rain or night. Every model
+drops slightly on `val_clean`, R2 included — the four removed scenes are simply
+easier than average, which is a property of the scenes and not of contamination.
+So the correction changes no conclusion. That is the expected outcome and not a
+reason to have skipped it: "we checked and it moved 0.05" is a claim; "it is
+disjoint" was a false one.
+
+### Seed replication: 3 seeds, no overlap between the two models
+
+Both models retrained at seeds 2026 and 2027 (`scripts/run_seeds.sh`), identical
+in every other respect. Per-seed IoU on `val_clean`:
+
+| Split | Model | 2025 | 2026 | 2027 | mean ± sd |
+|---|---|---|---|---|---|
+| overall | R4 control | 40.75 | 40.72 | 40.69 | 40.72 ±0.03 |
+| | R3 fusion | 41.90 | 42.21 | 42.61 | 42.24 ±0.36 |
+| night | R4 control | 38.95 | 38.62 | 38.67 | 38.75 ±0.18 |
+| | R3 fusion | 41.05 | 43.32 | 43.46 | 42.61 ±1.35 |
+| rain | R4 control | 40.45 | 40.20 | 40.24 | 40.30 ±0.13 |
+| | R3 fusion | 41.59 | 41.65 | 42.14 | 41.79 ±0.30 |
+| day-clear | R4 control | 40.90 | 40.97 | 40.96 | 40.94 ±0.04 |
+| | R3 fusion | 42.03 | 42.39 | 42.81 | 42.41 ±0.39 |
+
+**On every split the worst fusion seed beats the best control seed** — 41.90 >
+40.75 overall, 41.05 > 38.95 at night, 41.59 > 40.45 in rain, 42.03 > 40.97 in
+day-clear. The two distributions do not overlap anywhere, which is a stronger
+statement than any mean difference.
+
+**The night-over-day-clear ordering holds in all three seeds**, and by a wide
+margin every time:
+
+| Seed | night Δ | day-clear Δ | overall Δ |
+|---|---|---|---|
+| 2025 | +2.10 | +1.13 | +1.15 |
+| 2026 | +4.70 | +1.42 | +1.49 |
+| 2027 | +4.79 | +1.85 | +1.92 |
+
+Two things follow that a single seed could not have told us:
+
+**The original single-seed result was the pessimistic one.** Seed 2025 gave the
+smallest gain of the three on every split; the 3-seed mean is +1.52 overall
+against the +1.15 first reported, and +3.86 at night against +2.10. Reporting one
+seed understated the effect — the opposite of the usual failure mode, but equally
+a reason to run the seeds.
+
+**The control is far more stable than the fusion model** (±0.03 vs ±0.36 overall,
+±0.18 vs ±1.35 at night). That asymmetry is mechanistic, not noise: the control's
+only trainable weights start from a pretrained head, while the fusion model's
+radar encoder and fusion conv are freshly initialised, so seed variation has
+something to act on. It also means the night figure is the least stable number in
+this table — ±1.35 on a 15-scene bucket — and the honest reading is "radar helps
+substantially more at night", not "+3.86 at night".
+
+### Per-scene night breakdown: not carried by one scene
+
+`val_night` is 15 scenes, so its bucket delta could in principle be one lucky
+scene. IoU per night scene for the seed-2025 pair, at each scene's best threshold
+(`scripts/make_scene_splits.py`, logs `..._1916` and `..._1918`):
+
+| Scene | R4 control | R3 fusion | Δ | | Scene | R4 control | R3 fusion | Δ |
+|---|---|---|---|---|---|---|---|---|
+| 1059 | 41.35 | 43.12 | +1.77 | | 1067 | 34.72 | 37.38 | +2.66 |
+| 1060 | 31.67 | 33.74 | +2.07 | | 1068 | 35.72 | 37.28 | +1.56 |
+| 1061 | 31.67 | 35.79 | +4.12 | | 1069 | 48.64 | 51.20 | +2.56 |
+| 1062 | 30.24 | 32.39 | +2.15 | | 1070 | 49.04 | 50.87 | +1.83 |
+| 1063 | 41.38 | 45.13 | +3.75 | | 1071 | 43.24 | 43.13 | **−0.11** |
+| 1064 | 34.69 | 36.24 | +1.55 | | 1072 | 37.37 | 43.32 | **+5.95** |
+| 1065 | 33.30 | 34.72 | +1.42 | | 1073 | 37.78 | 38.43 | +0.65 |
+| 1066 | 25.40 | 25.86 | +0.46 | | | | | |
+
+**14 of 15 scenes improve**; the single regression is −0.11, which is noise. Mean
+per-scene Δ is +2.16, and dropping the largest contributor (scene-1072, +5.95)
+leaves +1.89 — so the bucket result is not an artefact of one or two scenes. This
+is the check that would have caught a "night" effect that was really a
+"one particular night drive" effect.
+
+⚠️ **The night scenes are consecutively numbered, 1059–1073.** nuScenes numbers
+scenes by recording session, so these 15 are likely a small number of night
+drives in a small number of locations, not 15 independent samples of "night". The
+per-scene consistency above bounds the single-scene risk but not the
+single-*session* risk. This is a limitation of the nuScenes val split, not of the
+measurement, and it should be stated in the report rather than solved.
+
+### Threshold sensitivity: the result holds at every operating point
+
+The headline IoU takes the best of {0.40, 0.45, 0.50}, and that best is chosen on
+the split being reported — so a Δ between two models mixes the model difference
+with each model's luck at picking an operating point on the evaluation data. R3
+and R4 do in fact land on different thresholds (0.45 and 0.40), which is exactly
+the situation where that matters.
+
+`IoUMetric` computes all three thresholds and previously reported only the
+maximum; it now emits every one. The full grid on the clean splits:
+
+| Split | Model | @0.40 | @0.45 | @0.50 | best |
+|---|---|---|---|---|---|
+| `val_clean` | R4 control | **40.75** | 40.61 | 38.06 | 40.75 |
+| | R3 fusion | 41.12 | **41.90** | 39.72 | 41.90 |
+| | **Δ** | **+0.37** | **+1.29** | **+1.66** | **+1.15** |
+| `val_night_clean` | R4 control | **38.95** | 38.53 | 35.47 | 38.95 |
+| | R3 fusion | 40.52 | **41.05** | 38.32 | 41.05 |
+| | **Δ** | **+1.57** | **+2.52** | **+2.85** | **+2.10** |
+| `val_rain_clean` | R4 control | **40.45** | 40.01 | 37.17 | 40.45 |
+| | R3 fusion | 41.04 | **41.59** | 39.11 | 41.59 |
+| | **Δ** | **+0.59** | **+1.58** | **+1.94** | **+1.14** |
+| `val_day_clear_clean` | R4 control | **40.90** | 40.88 | 38.46 | 40.90 |
+| | R3 fusion | 41.15 | **42.03** | 39.97 | 42.03 |
+| | **Δ** | **+0.25** | **+1.15** | **+1.51** | **+1.13** |
+
+**R3 beats R4 at all three thresholds on all four splits** — 12 of 12
+comparisons, never by less than +0.25. The threshold-selection objection is
+therefore moot for this result: no choice of a fixed common operating point
+reverses it, and the best-of-three convention is not doing any work.
+
+The night-over-day-clear ordering also survives every threshold (+1.57 vs +0.25
+at 0.40, +2.52 vs +1.15 at 0.45, +2.85 vs +1.51 at 0.50). The *ratio* is
+threshold-dependent — 6.3× at 0.40 down to 1.9× at 0.50 — so "radar helps at
+night" is robust while "roughly twice as much" is an artefact of the operating
+point it happens to be quoted at. The report should claim the ordering, not the
+multiple.
+
+The smallest margin, +0.25 on day-clear at 0.40, is the number a sceptical reader
+should be handed first.
 
 **R4 is the comparison that counts, not R2.** R3 was trained on nuScenes-mini
 (10 scenes, 2000 steps) with the camera path frozen and the head trainable, so
@@ -30,14 +205,25 @@ recipe with the radar branch absent: same frozen modules, same 2000 steps, same
 whether radar exists. This is D3's "retrain the camera-only model yourself under
 the identical schedule and compare against *that*".
 
-**Reading R3 vs R4.** Radar helps on every split, and it helps roughly twice as
-much at night (+2.10) as in day-clear (+1.18). The night-to-day-clear gap closes
-from 2.06 (R4) to 1.14 (R3) — radar contributes where the camera degrades, which
-is the effect this project set out to measure. Rain (+1.14) tracks day-clear
-rather than night, so on this evidence the benefit is a low-light effect more
-than a precipitation one.
+**Reading R3 vs R4.** Radar helps on every split, and substantially more at night
+(+3.86) than in day-clear (+1.47). The night-to-day-clear gap closes from 2.19
+(R4) to −0.20 (R3): with radar, the fusion model is no worse at night than in
+daylight, which is the effect this project set out to measure. Rain (+1.50)
+tracks day-clear rather than night, so on this evidence the benefit is a
+low-light effect more than a precipitation one.
 
-**R4 is worse than R2** (40.83 vs 41.37). Fine-tuning the head on 10 mini scenes
+The ordering survives every robustness check available at this scale — all three
+seeds, all three IoU thresholds, and 14 of 15 individual night scenes — and the
+two models' seed distributions do not overlap on any split. What does *not*
+survive is any precise multiple: the night-to-day-clear ratio ranges from 1.9× to
+6.3× across thresholds and 1.9× to 3.3× across seeds. Claim the ordering, never
+the multiple.
+
+Remaining caveats, both structural rather than fixable here: the night bucket is
+15 scenes with **consecutive IDs** (likely few distinct drives, see below), and
+3 of them are also rain scenes.
+
+**R4 is worse than R2** (40.75 vs 41.29). Fine-tuning the head on 10 mini scenes
 for 2000 steps mildly damages a model trained on all 850 — expected, and exactly
 why the control exists: measuring R3 against R2 alone would have hidden the
 mini-training penalty inside radar's contribution and *understated* the effect.
@@ -75,24 +261,51 @@ scale_0_3`), and evaluation-time augmentation settings.
 |---|------|--------|------------|------|-----------|---------|
 | R1 | 2026-08-04 | `95f4e39` (submodule `d9b0ddf`) | `effb4_224_480_2.ckpt` (upstream release, visibility-2) | 2025 | 0.45 | `w1_baseline_mini_20260804_2355.log` |
 | R2 | 2026-08-07 | `7de5965` | `effb4_224_480_2.ckpt` (upstream release, visibility-2) | 2025 | 0.45 | `eval_conditions_20260807_0204.log` |
-| R3 | 2026-08-11 | `95a4316` (W3 wiring) | `logs/GaussianLSS/2026_0811_172106/checkpoints/last.ckpt` | 2025 | 0.45 | `eval_conditions_20260811_1729.log` |
-| R4 | 2026-08-11 | `95a4316` (W3 wiring) | `logs/GaussianLSS/2026_0811_174016/checkpoints/last.ckpt` | 2025 | 0.40 | `eval_conditions_20260811_1744.log` |
+| R3 | 2026-08-11 | `95a4316` (W3 wiring) | `logs/GaussianLSS/2026_0811_172106/checkpoints/last.ckpt` | 2025 | 0.45 | `eval_conditions_20260811_1828.log` (clean), `..._1729.log` (`val`) |
+| R4 | 2026-08-11 | `95a4316` (W3 wiring) | `logs/GaussianLSS/2026_0811_174016/checkpoints/last.ckpt` | 2025 | 0.40 | `eval_conditions_20260811_1834.log` (clean), `..._1744.log` (`val`) |
+| R2 | 2026-08-11 | `95a4316` | `effb4_224_480_2.ckpt` — re-evaluated on the clean splits | 2025 | 0.45 | `eval_conditions_20260811_1822.log` |
+| R3b | 2026-08-11 | `95a4316` | `logs/GaussianLSS/2026_0811_192057/checkpoints/last.ckpt` | 2026 | 0.45 | `eval_conditions_20260811_1924.log` |
+| R4b | 2026-08-11 | `95a4316` | `logs/GaussianLSS/2026_0811_192947/checkpoints/last.ckpt` | 2026 | 0.45 | `eval_conditions_20260811_1932.log` |
+| R3c | 2026-08-11 | `95a4316` | `logs/GaussianLSS/2026_0811_193747/checkpoints/last.ckpt` | 2027 | 0.45 | `eval_conditions_20260811_1940.log` |
+| R4c | 2026-08-11 | `95a4316` | `logs/GaussianLSS/2026_0811_194631/checkpoints/last.ckpt` | 2027 | 0.45 | `eval_conditions_20260811_1949.log` |
 
-R3 and R4 were produced from a working tree at `c7eac03` plus the uncommitted W3
-model wiring. **Replace both `TBD`s with the commit SHA that lands that wiring** —
-per the rule at the bottom of this file, a number without its code SHA is not a
-result.
+R3b/R3c and R4b/R4c are the seed replicates of R3 and R4, produced by
+`scripts/run_seeds.sh 2026 2027`. The threshold column gives each run's best of
+{0.40, 0.45, 0.50} on `val_clean`; per-split thresholds vary and are in the logs.
+
+The per-scene night breakdown and the threshold grid below were measured on the
+seed-2025 pair (R3/R4) only. The seed table above is the check that their
+conclusions are not seed-specific.
+
+R3 and R4 were run from a working tree that was not yet committed; the wiring it
+contained landed as `91b138d` and `210f64c`. The SHA in the table is `95a4316`,
+two commits later, because that is the first commit whose tree contains the whole
+W3 toolchain — and it reproduces both runs exactly, since nothing between
+`210f64c` and `95a4316` touches training:
+
+```
+$ git diff --stat 210f64c 95a4316
+ GaussianLSS/scripts/eval_conditions.sh |  14 +-      # summary printer only
+ scripts/test_fusion_wiring.py          | 285 +++     # new test file
+```
+
+Stated rather than asserted so it stays checkable: the claim is not "these runs
+came from `95a4316`" but "`95a4316` produces them", which is the property the
+rule at the bottom of this file actually needs.
 
 The two rows select IoU at different thresholds (0.45 for R3, 0.40 for R4). Both
 are the best of {0.40, 0.45, 0.50} as D3 specifies and as every other row here
 does; the thresholds are reported rather than fixed so that neither model is
-handicapped by the other's operating point.
+handicapped by the other's operating point. Since that selection happens on the
+reported split, the full per-threshold grid is published above — the result holds
+at all three, so nothing rests on the convention.
 
 Both R3 and R4 were trained from `effb4_224_480_2.ckpt` via `init_from`, on
 nuScenes-mini, 2000 steps, `freeze: [backbone, neck, decoder]`, seed 2025,
 `optimizer.lr` 3e-4. Their checkpoints are the best epoch by `val/metrics/mIoU`
-on **mini val**, which is disjoint from the trainval `val` split reported above,
-so checkpoint selection did not touch the evaluation data.
+on mini val — `ModelCheckpoint` writes that best epoch under the filename
+`last.ckpt`, which is why the paths above say `last` and this text says best.
+They are the same file.
 
 Secondary numbers from R1: `val/loss` 0.01891 (bev 0.01286, center 0.00226,
 offset 0.00378), `val/num_gaussians` 4609.5.
@@ -120,6 +333,10 @@ conda activate vision
 cd GaussianLSS
 scripts/eval_conditions.sh                       # baseline, all four splits
 scripts/eval_conditions.sh <ckpt> <experiment>   # any other model, same protocol
+
+# any model trained on nuScenes-mini must use the clean splits:
+SPLITS="val_rain_clean val_night_clean val_day_clear_clean val_clean" \
+  scripts/eval_conditions.sh <ckpt> <experiment>
 ```
 
 Reproducing R3 (fusion) and R4 (control) — the two differ only in the experiment,

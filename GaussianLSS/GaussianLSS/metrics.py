@@ -77,4 +77,14 @@ class IoUMetric(BaseIoUMetric):
         ious = super().compute()
         max_iou, indice = torch.max(ious, dim=0)
         max_iou = torch.round(max_iou, decimals=4)
-        return {f"IoU_{self.key}": max_iou, "Max threshold": self.thresholds[indice]}
+
+        # The headline number takes the best of the thresholds, which selects an
+        # operating point on the split being reported. Emitting every threshold
+        # alongside it makes that dependence visible: if a comparison only holds
+        # at one threshold, the grid says so. Keys carry '@' so mIoU can exclude
+        # them -- see ModelModule._log_epoch_metrics.
+        per_threshold = {f"IoU_{self.key}@{t.item():.2f}": torch.round(iou, decimals=4)
+                         for t, iou in zip(self.thresholds, ious)}
+
+        return {f"IoU_{self.key}": max_iou, "Max threshold": self.thresholds[indice],
+                **per_threshold}

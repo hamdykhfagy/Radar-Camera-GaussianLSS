@@ -89,7 +89,10 @@ class ModelModule(pl.LightningModule):
                     # print(f'{prefix}/metrics/{key}{subkey}: {val}')
                     self.log(f'{prefix}/metrics/{key}{subkey}', val, on_epoch=True, logger=True)
             else:
-                if 'IoU' in key:
+                # mIoU averages the headline per-class IoUs only. IoUMetric also
+                # emits 'IoU_<key>@<threshold>' rows; folding those in would
+                # average a class with three views of itself.
+                if key.startswith('IoU_') and '@' not in key:
                     ious.append(value)
                 self.log(f'{prefix}/metrics/{key}', value, on_epoch=True, logger=True)
 
