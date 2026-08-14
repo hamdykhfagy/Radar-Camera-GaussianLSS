@@ -255,6 +255,92 @@ not the published figure. Candidates if it ever matters: threshold selection (we
 take the best of 0.40/0.45/0.50, here 0.45), image scaling (`img_params:
 scale_0_3`), and evaluation-time augmentation settings.
 
+## Capacity discriminator: is the gain radar, or 146K extra parameters? (W4)
+
+R3 carries 146K more trainable parameters than R4 (113K radar encoder, 33K fusion
+conv), so R3 − R4 on its own cannot separate radar *information* from added
+capacity. The test needs no retraining: re-evaluate R3's weights with the radar
+input corrupted. The parameters stay present and trained in every row below; only
+the input changes.
+
+- **zeroed** — the radar grid replaced by all zeros. Empty cells already hold 0 in
+  every channel and normalisation is scale-only, so this is exactly what "no
+  returns anywhere" rasterises to: a dead sensor, not an out-of-distribution
+  input. Doubles as the sensor-failure robustness number.
+- **shuffled** — each scene reads another scene's radar cache, index-matched
+  within the scene under a fixed derangement (`RADAR_SHUFFLE_SEED = 4242`, no
+  scene donates to itself). Sweep count, sparsity, accumulation and ego-motion
+  statistics are all preserved; only the correspondence to the camera view is
+  broken. This is the sharper of the two tests.
+
+3-seed means ± sd on `val_clean`, seeds 2025/2026/2027:
+
+| Split | R4 control | R3 intact | R3 radar zeroed | R3 radar shuffled |
+|---|---|---|---|---|
+| overall | 40.72 ±0.03 | **42.24 ±0.36** | 40.17 ±0.56 | 38.75 ±1.34 |
+| rain | 40.30 ±0.13 | **41.79 ±0.30** | 39.92 ±0.46 | 39.01 ±0.94 |
+| night | 38.75 ±0.18 | **42.61 ±1.35** | 38.46 ±0.32 | 35.00 ±2.24 |
+| day-clear | 40.94 ±0.04 | **42.41 ±0.39** | 40.31 ±0.61 | 38.93 ±1.32 |
+
+Relative to the R4 control:
+
+| Split | intact | zeroed | shuffled |
+|---|---|---|---|
+| overall | +1.52 | −0.55 | −1.97 |
+| rain | +1.50 | −0.37 | −1.29 |
+| night | +3.86 | −0.29 | −3.75 |
+| day-clear | +1.47 | −0.63 | −2.02 |
+
+**The gain is radar information, not capacity.** Shuffling removes the entire
++1.52 and puts the model *below* camera-only — in 12 of 12 seed×split
+comparisons. A model that had merely grown larger would be unaffected by which
+scene's radar it received. Being actively harmed by mismatched radar is only
+possible for a model reading the channel's contents, so this is a positive
+result, not just the absence of a negative one.
+
+**Wrong radar is worse than no radar**, on all four splits and in 12 of 12
+seed×split comparisons (intact > zeroed > shuffled without exception). Zeroing
+removes the information; shuffling removes it *and* substitutes plausible,
+correctly-distributed false occupancy evidence, which the model acts on. The gap
+is widest at night (38.46 vs 35.00), where the model relies on radar most.
+
+**Dead radar degrades gracefully.** Zeroed sits 0.29–0.63 below control on the
+3-seed means (per-seed range 0.14–1.18 overall; 11 of 12 below control, seed
+2027's night marginally above at +0.04). So a radar failure costs roughly half a
+point against camera-only rather than collapsing the model — worth stating as a
+range, since it is consistently *below* control rather than equal to it. The
+likely cause is that the fusion conv has adapted its camera-path weighting to a
+world where radar carries signal, so a permanently blank channel is slightly off
+the distribution the head was tuned for, even though any individual blank cell is
+not.
+
+**Reliance predicts vulnerability, monotonically.** Per seed, the night gain from
+intact radar and the night damage from shuffled radar track each other:
+
+| Seed | night gain (intact − control) | night damage (shuffled − control) |
+|---|---|---|
+| 2025 | +2.10 | −1.43 |
+| 2026 | +4.70 | −4.41 |
+| 2027 | +4.79 | −5.41 |
+
+This also explains the standard deviations: the ablated columns carry much more
+seed spread (±2.24 at night) than the control (±0.18), because the seeds differ
+mainly in *how much* they learned to lean on radar, and corrupting the input
+amplifies exactly that difference. There is no fixed "shuffled floor" — night
+shuffled ranges 33.26–37.52 across seeds — so the damage is a property of the
+model's reliance, not of the corrupted input.
+
+One seed was enough to settle the capacity question; the monotone relationship
+above exists only because all three were run.
+
+**Caveats.** Best-threshold selection moves under ablation (several ablated rows
+select 0.40 where their intact counterpart selected 0.45), which is expected —
+corrupting the input changes the score map's calibration — but it means these
+rows are best-of-{0.40,0.45,0.50} like every other row here rather than pinned to
+the intact model's operating point. Per-split thresholds are in the logs. The
+shuffle donor permutation is fixed across seeds by design, so seed variance is
+not confounded with donor variance.
+
 ## Run provenance
 
 | # | Date | Commit | Checkpoint | Seed | Threshold | Raw log |
@@ -268,6 +354,20 @@ scale_0_3`), and evaluation-time augmentation settings.
 | R4b | 2026-08-11 | `95a4316` | `logs/GaussianLSS/2026_0811_192947/checkpoints/last.ckpt` | 2026 | 0.45 | `eval_conditions_20260811_1932.log` |
 | R3c | 2026-08-11 | `95a4316` | `logs/GaussianLSS/2026_0811_193747/checkpoints/last.ckpt` | 2027 | 0.45 | `eval_conditions_20260811_1940.log` |
 | R4c | 2026-08-11 | `95a4316` | `logs/GaussianLSS/2026_0811_194631/checkpoints/last.ckpt` | 2027 | 0.45 | `eval_conditions_20260811_1949.log` |
+| R5 | 2026-08-14 | `29543fc` + ablation wiring | R3's checkpoint (`..._172106`), `data.radar.ablate=shuffle` | 2025 | 0.45 | `eval_conditions_20260814_1750_data_radar_ablate_shuffle.log` |
+| R6 | 2026-08-14 | `29543fc` + ablation wiring | R3's checkpoint (`..._172106`), `data.radar.ablate=zero` | 2025 | 0.45 | `eval_conditions_20260814_1758_data_radar_ablate_zero.log` |
+| R5b | 2026-08-14 | `29543fc` + ablation wiring | R3b's checkpoint (`..._192057`), `ablate=shuffle` | 2026 | 0.45 | `eval_conditions_20260814_1823_data_radar_ablate_shuffle.log` |
+| R6b | 2026-08-14 | `29543fc` + ablation wiring | R3b's checkpoint (`..._192057`), `ablate=zero` | 2026 | 0.40 | `eval_conditions_20260814_1829_data_radar_ablate_zero.log` |
+| R5c | 2026-08-14 | `29543fc` + ablation wiring | R3c's checkpoint (`..._193747`), `ablate=shuffle` | 2027 | 0.45 | `eval_conditions_20260814_1837_data_radar_ablate_shuffle.log` |
+| R6c | 2026-08-14 | `29543fc` + ablation wiring | R3c's checkpoint (`..._193747`), `ablate=zero` | 2027 | 0.40 | `eval_conditions_20260814_1843_data_radar_ablate_zero.log` |
+
+R5/R6 and their replicates train nothing: they re-evaluate R3's three existing
+checkpoints with the radar input ablated, so their "checkpoint" column points at
+the R3 rows above. Their code SHA is `29543fc` *plus* the uncommitted ablation
+wiring (`data/data_module.py`, `data/transforms.py`, the `radar.ablate` config
+key and the override pass-through in `scripts/eval_conditions.sh`); this table
+must be updated with the real SHA once that lands, per the rule at the bottom of
+this file.
 
 R3b/R3c and R4b/R4c are the seed replicates of R3 and R4, produced by
 `scripts/run_seeds.sh 2026 2027`. The threshold column gives each run's best of

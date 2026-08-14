@@ -1,7 +1,12 @@
 import torch
 import pytorch_lightning as pl
+import numpy as np
 
 from . import get_dataset_module_by_name
+
+# Fixed so the permutation is identical across R3's three seeds — a moving
+# permutation would confound seed variance with donor variance.
+RADAR_SHUFFLE_SEED = 4242
 
 class DataModule(pl.LightningDataModule):
     def __init__(self, dataset: str, data_config: dict, loader_config: dict):
@@ -16,6 +21,36 @@ class DataModule(pl.LightningDataModule):
         # custom train split (an overfit subset, an ablation slice) is still
         # training.
         datasets = self.get_data(split=split, stage=stage, **self.data_config)
+
+        # Before the `loader` early-return: the qualitative/notebook paths build
+        # their own DataLoader from these datasets, and installing the donor map
+        # only on the loader branch would let them run an "ablation" that
+        # silently served unshuffled radar.
+        radar = self.data_config.get('radar', {})
+        if radar.get('ablate', 'none') != 'none':
+            assert radar.get('enabled'), f"radar.ablate={radar['ablate']!r} set but radar.enabled is False"
+            assert stage == 'val', f"radar.ablate={radar['ablate']!r} is val-only, got {stage!r}"
+            assert radar['ablate'] in ('shuffle', 'zero'), f"unknown radar.ablate={radar['ablate']!r}"
+
+        if radar.get('ablate', 'none') == 'shuffle':
+            # A derangement needs somewhere to send each scene, so a one-scene
+            # split has no valid permutation and would spin here forever.
+            assert len(datasets) > 1, f"radar.ablate='shuffle' needs >1 scene, split {split!r} has {len(datasets)}"
+
+            rng = np.random.default_rng(RADAR_SHUFFLE_SEED)
+            order = rng.permutation(len(datasets))
+            while any(order == np.arange(len(datasets))):      # no scene donates to itself
+                order = rng.permutation(len(datasets))
+
+            donor = {}
+            for d, k in zip(datasets, order):
+                src = datasets[k].samples
+                for j, s in enumerate(d.samples):
+                    donor[s['token']] = (src[j % len(src)]['scene'], src[j % len(src)]['token'])
+
+            # get_data builds one LoadDataTransform shared by every scene, so
+            # this reaches all of them.
+            datasets[0].transform.radar_donor = donor
 
         if not loader:
             return datasets

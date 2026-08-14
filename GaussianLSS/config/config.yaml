@@ -18,8 +18,8 @@ experiment:
   save_last: True
 
 loader:
-  train_batch_size: 2 # 8x3
-  val_batch_size: 2
+  train_batch_size: 4 # 8x3
+  val_batch_size: 4
   num_workers: 4 # 4
   pin_memory: True
   prefetch_factor: 2

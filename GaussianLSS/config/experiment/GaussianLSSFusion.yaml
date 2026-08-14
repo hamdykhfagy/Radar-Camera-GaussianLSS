@@ -6,5 +6,6 @@ defaults:
 data:
   radar:
     enabled: True
+    ablate: none      # none | shuffle | zero
 
 freeze: [backbone, neck, decoder]    # D4 Stage 1

@@ -115,6 +115,7 @@ class LoadDataTransform(torchvision.transforms.ToTensor):
                 ped=False,
                 map_layers=[],
                 radar=None,
+                radar_donor=None,
                 **kwargs
         ):
         super().__init__()
@@ -132,6 +133,7 @@ class LoadDataTransform(torchvision.transforms.ToTensor):
         self.ped = ped
         self.map_layers = map_layers
         self.radar = radar
+        self.radar_donor = radar_donor
         self.training = training
         self.augment_img = RandomTransformImage(img_params, training) if augment_img else None
         self.augment_bev = RandomTransformationBev(bev_aug_conf, training) if augment_bev else None
@@ -397,8 +399,10 @@ class LoadDataTransform(torchvision.transforms.ToTensor):
         return result
     
     def get_radar(self, sample: Sample, bev_augm):
-        scene_dir = self.labels_dir / sample.scene
-        cached = np.load((scene_dir / f'radar_{sample.token}.npz'))
+        scene, token = (sample.scene, sample.token) if self.radar_donor is None \
+            else self.radar_donor[sample.token]
+        cached = np.load(self.labels_dir / scene / f'radar_{token}.npz')
+
         points, times = cached['points'].copy(), cached['times']
         n = points.shape[1]
 
@@ -421,6 +425,14 @@ class LoadDataTransform(torchvision.transforms.ToTensor):
         bev = rasterize(points, times, self.radar_bounds, self.radar_resolution, layout=CACHE)
         if self.radar.get('normalize', True):
             bev = normalize(bev, self.radar['nsweeps'])
+
+        # Empty cells hold 0 in every channel and normalize is scale-only, so an
+        # all-zero grid is exactly what "no returns anywhere" rasterizes to -- this
+        # is a dead-sensor input, not an out-of-distribution one.
+        if self.radar.get('ablate', 'none') == 'zero':
+            bev = np.zeros_like(bev)
+
+
         return {'radar': torch.from_numpy(bev)}
 
     def __call__(self, batch):

@@ -569,6 +569,8 @@ the radar input zeroed or shuffled. If the gain survives it was capacity; if it
 collapses it was radar. This belongs alongside the two planned W4 ablations and
 is arguably a stronger result than either.
 
+**Resolved in W4 — see "The capacity discriminator" below. The gain is radar.**
+
 ### W3 exit criteria, from the project plan
 
 > Done when: the fusion model trains stably on mini and produces a full eval row.
@@ -576,3 +578,75 @@ is arguably a stronger result than either.
 Met, with a matched control the plan did not require. Wiring implemented and
 mutation-tested, overfit test passed, Stage-1 training stable over 2000 steps,
 and four-way condition rows exist for both the fusion model and its control.
+
+---
+
+## 2026-08-14 — The capacity discriminator (W4)
+
+R3 beats its matched control R4 by +1.52 IoU, but R3 also carries 146K more
+trainable parameters. The W3 entry above flagged that as the open question. It is
+now closed: **the gain is radar information, not capacity.**
+
+The test needs no retraining. Re-evaluate R3's own weights with the radar input
+corrupted, two ways:
+
+- **zeroed** — the radar grid replaced by all zeros. Empty cells already hold 0 in
+  every channel and normalisation is scale-only, so this is precisely what "no
+  returns anywhere" rasterises to. It is a dead sensor, not an out-of-distribution
+  input — which matters, because the robustness claim depends on the model seeing
+  something it could legitimately see in deployment.
+- **shuffled** — each scene reads another scene's radar cache under a fixed
+  derangement, index-matched within the scene. Sweep count, sparsity, accumulation
+  and ego-motion statistics all survive; only correspondence to the camera view
+  breaks.
+
+Results and the full tables are in `results/baseline.md`. Headline, 3-seed means
+on `val_clean`: intact **42.24**, control 40.72, zeroed 40.17, shuffled **38.75**.
+
+### Decisions
+
+| Decision | Why | Rejected |
+|---|---|---|
+| **Shuffle** is the primary discriminator; zeroing is secondary | Zeros are in-distribution for a 98.8%-empty grid, so a model could score well on them by ignoring an input it correctly reads as "nothing there". Shuffling preserves the input statistics and breaks only the correspondence, which is the thing under test | Zeroing alone, which the W3 note listed first and which would have been the weaker experiment |
+| Shuffle **scene-to-scene**, index-matched within the scene, not sample-to-sample | Sweep accumulation is temporal: consecutive frames share ego-motion-compensated returns. A per-sample shuffle would break that continuity too, so a drop could be blamed on incoherent accumulation rather than on wrong-scene radar | Uniform per-sample permutation across the whole split |
+| Donor permutation is a **derangement**, fixed at `RADAR_SHUFFLE_SEED = 4242` across all three seeds | No scene may donate to itself, or a fraction of samples would silently be a control. Fixing the seed keeps seed variance from being confounded with donor variance | A fresh permutation per run — cheaper, and makes the three seeds not strictly comparable |
+| `radar.ablate` is a config key asserted **val-only** | The ablation is an evaluation-time input swap. A training run that silently picked it up would produce a model, a checkpoint and a plausible number, with nothing anywhere saying the radar was fake | A separate eval script duplicating the dataloader, which drifts from the real one |
+| Donor map installed **before** the `loader=False` early-return in `get_split` | The notebook and qualitative paths build their own DataLoader from the returned datasets. Installing only on the loader branch meant those paths ran an "ablation" that served unshuffled radar and said nothing | Installing it where the DataLoader is built, which is where it was first written |
+| Ablated rows keep best-of-{0.40,0.45,0.50} threshold selection | Same protocol as every other row in `results/baseline.md`. Corrupting the input changes the score map's calibration, and several ablated rows do select 0.40 where their intact counterpart selected 0.45 | Pinning ablated rows to the intact model's threshold — defensible, but it handicaps the ablation with an operating point chosen for different inputs |
+
+### What the numbers say
+
+**Capacity explains nothing.** The 146K parameters are present and trained in
+every ablated row. Shuffling still erases the entire +1.52 and puts the model
+below camera-only in **12 of 12** seed×split comparisons.
+
+**The model is actively harmed by wrong radar**, not merely unhelped by it —
+1.97 below control overall, 3.75 below at night. That is a stronger statement
+than "the gain disappears": a model ignoring the channel could not be hurt by its
+contents. Intact > zeroed > shuffled holds in 12 of 12 seed×split comparisons.
+
+**Dead radar degrades gracefully**, 0.29–0.63 below control on the 3-seed means.
+Not *equal* to control, which is the honest phrasing — it is consistently a little
+below (11 of 12 comparisons). Most likely the fusion conv has adapted its
+camera-path weighting to a world where radar carries signal, so a permanently
+blank channel sits slightly off the distribution the head was tuned for even
+though any individual blank cell does not. Worth one line in the report, not an
+investigation.
+
+**Reliance predicts vulnerability.** Per seed, night gain from intact radar and
+night damage from shuffled radar are monotone together: +2.10/−1.43,
++4.70/−4.41, +4.79/−5.41 for seeds 2025/2026/2027. This is also why the ablated
+columns carry far more seed spread (±2.24 at night) than the control (±0.18) —
+the seeds differ mainly in how much they learned to lean on radar, and corrupting
+the input amplifies exactly that. There is no fixed "shuffled floor": night
+shuffled ranges 33.26–37.52.
+
+One seed was sufficient to settle capacity. The monotone reliance/damage
+relationship exists only because all three were run, and it is the more
+interesting finding of the two.
+
+### Scope note
+
+This is a discriminator, not one of the two W4 ablations the plan budgets
+(sweeps 1 vs 5–7; velocity channels on/off). Those are still open, and both
+require retraining.
