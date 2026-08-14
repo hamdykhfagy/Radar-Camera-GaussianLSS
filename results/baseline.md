@@ -354,20 +354,24 @@ not confounded with donor variance.
 | R4b | 2026-08-11 | `95a4316` | `logs/GaussianLSS/2026_0811_192947/checkpoints/last.ckpt` | 2026 | 0.45 | `eval_conditions_20260811_1932.log` |
 | R3c | 2026-08-11 | `95a4316` | `logs/GaussianLSS/2026_0811_193747/checkpoints/last.ckpt` | 2027 | 0.45 | `eval_conditions_20260811_1940.log` |
 | R4c | 2026-08-11 | `95a4316` | `logs/GaussianLSS/2026_0811_194631/checkpoints/last.ckpt` | 2027 | 0.45 | `eval_conditions_20260811_1949.log` |
-| R5 | 2026-08-14 | `29543fc` + ablation wiring | R3's checkpoint (`..._172106`), `data.radar.ablate=shuffle` | 2025 | 0.45 | `eval_conditions_20260814_1750_data_radar_ablate_shuffle.log` |
-| R6 | 2026-08-14 | `29543fc` + ablation wiring | R3's checkpoint (`..._172106`), `data.radar.ablate=zero` | 2025 | 0.45 | `eval_conditions_20260814_1758_data_radar_ablate_zero.log` |
-| R5b | 2026-08-14 | `29543fc` + ablation wiring | R3b's checkpoint (`..._192057`), `ablate=shuffle` | 2026 | 0.45 | `eval_conditions_20260814_1823_data_radar_ablate_shuffle.log` |
-| R6b | 2026-08-14 | `29543fc` + ablation wiring | R3b's checkpoint (`..._192057`), `ablate=zero` | 2026 | 0.40 | `eval_conditions_20260814_1829_data_radar_ablate_zero.log` |
-| R5c | 2026-08-14 | `29543fc` + ablation wiring | R3c's checkpoint (`..._193747`), `ablate=shuffle` | 2027 | 0.45 | `eval_conditions_20260814_1837_data_radar_ablate_shuffle.log` |
-| R6c | 2026-08-14 | `29543fc` + ablation wiring | R3c's checkpoint (`..._193747`), `ablate=zero` | 2027 | 0.40 | `eval_conditions_20260814_1843_data_radar_ablate_zero.log` |
+| R5 | 2026-08-14 | `59ea7cf` (W4 ablation wiring) | R3's checkpoint (`..._172106`), `data.radar.ablate=shuffle` | 2025 | 0.45 | `eval_conditions_20260814_1750_data_radar_ablate_shuffle.log` |
+| R6 | 2026-08-14 | `59ea7cf` (W4 ablation wiring) | R3's checkpoint (`..._172106`), `data.radar.ablate=zero` | 2025 | 0.45 | `eval_conditions_20260814_1758_data_radar_ablate_zero.log` |
+| R5b | 2026-08-14 | `59ea7cf` (W4 ablation wiring) | R3b's checkpoint (`..._192057`), `ablate=shuffle` | 2026 | 0.45 | `eval_conditions_20260814_1823_data_radar_ablate_shuffle.log` |
+| R6b | 2026-08-14 | `59ea7cf` (W4 ablation wiring) | R3b's checkpoint (`..._192057`), `ablate=zero` | 2026 | 0.40 | `eval_conditions_20260814_1829_data_radar_ablate_zero.log` |
+| R5c | 2026-08-14 | `59ea7cf` (W4 ablation wiring) | R3c's checkpoint (`..._193747`), `ablate=shuffle` | 2027 | 0.45 | `eval_conditions_20260814_1837_data_radar_ablate_shuffle.log` |
+| R6c | 2026-08-14 | `59ea7cf` (W4 ablation wiring) | R3c's checkpoint (`..._193747`), `ablate=zero` | 2027 | 0.40 | `eval_conditions_20260814_1843_data_radar_ablate_zero.log` |
 
 R5/R6 and their replicates train nothing: they re-evaluate R3's three existing
 checkpoints with the radar input ablated, so their "checkpoint" column points at
-the R3 rows above. Their code SHA is `29543fc` *plus* the uncommitted ablation
-wiring (`data/data_module.py`, `data/transforms.py`, the `radar.ablate` config
-key and the override pass-through in `scripts/eval_conditions.sh`); this table
-must be updated with the real SHA once that lands, per the rule at the bottom of
-this file.
+the R3 rows above. They were produced from a working tree that was not yet
+committed; that tree landed unchanged as `59ea7cf`, which is the SHA the table
+gives — the ablation wiring (`data/data_module.py`, `data/transforms.py`, the
+`radar.ablate` config key and the override pass-through in
+`scripts/eval_conditions.sh`) is exactly what that commit contains. The one
+difference between the tree that produced R5 and the tree that produced R6c is
+`loader.val_batch_size` 2 → 4, changed midway; it moves no number, since the val
+loader has `shuffle=False` and no `drop_last`, nothing at eval time is
+batch-dependent, and the metric aggregates per sample.
 
 R3b/R3c and R4b/R4c are the seed replicates of R3 and R4, produced by
 `scripts/run_seeds.sh 2026 2027`. The threshold column gives each run's best of
