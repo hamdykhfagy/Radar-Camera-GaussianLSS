@@ -58,3 +58,8 @@ results/figures/
 # --- local scratch / reading material ---
 scripts/*.ipynb
 *.pdf
+
+# --- private planning ---
+# Kept locally, out of the public repo: the week-by-week plan carries career and
+# application notes that are not part of the technical record.
+Project_A_week_by_week_plan.md
