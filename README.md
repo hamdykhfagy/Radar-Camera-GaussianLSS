@@ -125,23 +125,32 @@ budget that could not have tuned attention.
 Training is staged: the camera path (backbone, neck, decoder) is frozen and only
 the radar branch and head train — 591K of 8.47M parameters.
 
-## Qualitative: one night scene, both arms
+## Qualitative: one night scene, evidence to prediction
 
-![Control vs fusion on scene-1072](results/figures/night_scene-1072_four_panel.gif)
+![Radar, ground truth, and both arms on scene-1072](results/figures/night_scene-1072.gif)
 
-`scene-1072`, all 40 keyframes. Both arms run on the same batch — the camera-only
-model never reads the radar tensor — so every difference between the third and
-fourth panels is the radar branch.
+`scene-1072`, all 40 keyframes, left to right: what the front camera sees, what
+radar returns (the occupancy channel of the accumulated 5-sweep grid), the ground
+truth, and the two models. Both arms run on the same batch — the camera-only model
+never reads the radar tensor — so every difference between the last two panels is
+the radar branch.
 
 The recurring pattern is vehicles off to the side of the ego lane: the camera-only
-model holds the vehicles directly ahead and drops the ones at the edges, and the
-fusion model recovers several of them. Neither recovers everything in the ground
-truth, which is the honest state of a 40.7 → 46.0 IoU result rather than a
-solved task.
+model holds the ones directly ahead and drops the ones at the edges, and the fusion
+model recovers several of them. Neither recovers everything in the ground truth,
+which is the honest state of a 40.7 → 46.0 IoU result rather than a solved task.
 
-⚠️ The panels threshold at a fixed sigmoid > 0.4, while the reported IoU takes
-the best of {0.40, 0.45, 0.50} — 0.45 for these checkpoints. The picture is near
-the reported operating point, not exactly it.
+**The radar panel is not a clean set of vehicle markers**, and that is the point.
+About 1% of the grid is occupied on a typical keyframe, and the returns come off
+guardrails, parked cars, vegetation and road furniture as well as the vehicles
+that are being segmented. The model has to learn what to do with that, which is
+also why feeding it another scene's radar — same statistics, wrong scene — drops
+it *below* camera-only rather than merely cancelling the gain.
+
+⚠️ Two caveats on the picture. The prediction panels threshold at a fixed sigmoid
+> 0.4, while the reported IoU takes the best of {0.40, 0.45, 0.50} — 0.45 for
+these checkpoints. And the radar panel shows occupancy only; the encoder also
+sees RCS and sweep time-lag.
 
 ## Ablations
 
