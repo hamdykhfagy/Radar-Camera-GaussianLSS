@@ -17,6 +17,9 @@ containing "rain" / "night", remainder is day-clear.
 | | **Δ (R3 − R4)** | | | **+1.52** | **+1.50** | **+3.86** | **+1.47** |
 | R9 | **Frozen config**: fusion + gate, 3 channels, 5 sweeps, **3 seeds** | nuScenes trainval | `val_clean`, 146 scenes | **43.27 ±0.15** | **42.42 ±0.17** | **43.76 ±0.31** | **43.53 ±0.15** |
 | | **Δ (R9 − R4)** | | | **+2.55** | **+2.12** | **+5.01** | **+2.59** |
+| R11 | Camera-only control, **full-scale** Stage 1 on `train` | nuScenes trainval | `val`, 150 scenes | 40.74 | 40.09 | 39.08 | 41.01 |
+| R12 | **Radar–camera fusion, full-scale** Stage 1 on `train` | nuScenes trainval | `val`, 150 scenes | **45.95** | **45.66** | **46.72** | **46.00** |
+| | **Δ (R12 − R11)** | | | **+5.21** | **+5.57** | **+7.64** | **+4.99** |
 
 R3 and R4 are means over seeds 2025/2026/2027 (±  sample standard deviation),
 reported on `val_clean`, which removes the 4 scenes they saw during mini training
@@ -522,6 +525,72 @@ initialisation throughout, so the gate's behaviour *where returns exist* is not
 resolved by this number. Visualising the gate map per sample would settle it and
 is the obvious next check if this reaches the report.
 
+## Full scale: training on the real `train` split (W6)
+
+Everything above is mini-scale development (D5). R11/R12 are the same frozen
+config trained on the **700-scene `train` split** — 28,000 steps (4 epochs at
+batch 4), `init_from` the released camera checkpoint, seed 2025, `val_check_interval
+0.5`. Evaluated on the **original** splits: these models never saw a val scene, so
+the `val_clean` correction does not apply and must not be used here.
+
+| Split | R2 released ckpt | R11 control | R12 fusion | Δ (R12 − R11) | Δ vs R2 |
+|---|---|---|---|---|---|
+| overall | 41.37 | 40.74 | **45.95** | **+5.21** | +4.58 |
+| rain | 40.85 | 40.09 | **45.66** | **+5.57** | +4.81 |
+| night | 39.81 | 39.08 | **46.72** | **+7.64** | +6.91 |
+| day-clear | 41.58 | 41.01 | **46.00** | **+4.99** | +4.42 |
+
+**The gain roughly doubles at full scale** — +5.21 against mini's +2.55, and
++7.64 at night against +5.01. The mechanism is consistent with the design: the
+camera path is frozen, so the radar branch and head are the only components
+learning, and they are exactly the parts that benefit from going from ~320 to
+~28,000 training samples. The night ordering that has held since W3 holds here
+too, and more strongly.
+
+**The result does not depend on the control being weak.** R12 also beats the
+released camera checkpoint by **+4.58** on the same 150 scenes. R11 does sit 0.63
+*below* R2, the same head-refresh penalty measured at mini (R4 below R2 by 0.54) —
+fine-tuning a head that was trained under a 50-epoch schedule for 4 epochs costs a
+little. It affects the absolute control number, not the single-variable comparison.
+
+### Discriminator at full scale
+
+The capacity question was settled at mini; it was re-run here because the effect
+size is much larger. R12's own weights, radar shuffled scene-to-scene:
+
+| Split | R11 control | R12 intact | R12 shuffled | damage | vs control |
+|---|---|---|---|---|---|
+| overall | 40.74 | 45.95 | 39.35 | **−6.60** | −1.39 |
+| rain | 40.09 | 45.66 | 39.18 | −6.48 | −0.91 |
+| night | 39.08 | 46.72 | 36.92 | **−9.80** | −2.16 |
+| day-clear | 41.01 | 46.00 | 39.54 | −6.46 | −1.47 |
+
+Wrong-scene radar erases the entire +5.21 and puts the model below camera-only on
+all four splits, with the 146K radar parameters still present and trained. The
+damage is *larger* than at mini (−6.60 vs −4.83 overall), which is the expected
+direction: a model trained on 28,000 samples leans on radar harder than one
+trained on 320, so corrupting it costs more.
+
+### Caveats
+
+- **Single seed** (2025). Mini-scale seed spread for the gated config was ±0.15
+  overall and ±0.31 at night, so the +5.21 is far outside plausible seed noise —
+  but the third decimal place is not established at full scale.
+- **Checkpoint selection.** `ModelCheckpoint` keeps the best epoch by
+  `val/metrics/mIoU`, and validation ran on `val` — the reporting split. So each
+  arm is the best of 8 measurements on the set it is reported on. Consistent with
+  every row in this file, but it inflates both arms, and the arms peaked at
+  different points (control step 14,065, fusion step 21,098 of 28,000), so the
+  bias does not cleanly cancel in the delta.
+- **Inherited initialisation.** Both arms start from the authors' released
+  checkpoint; that it saw only `train` is taken from the paper rather than
+  verified here. Shared by both arms, so the delta is unaffected.
+- The first evaluation of these checkpoints accidentally ran on the `_clean`
+  splits (a stale `SPLITS` export). Re-run on the original splits; the difference
+  was +0.08 for control and +0.09 for fusion, consistent with the 0.05 shift W3
+  measured. `eval_conditions.sh` now records the split set in its log header so
+  the mistake is visible rather than silent.
+
 ## Run provenance
 
 | # | Date | Commit | Checkpoint | Seed | Threshold | Raw log |
@@ -553,6 +622,9 @@ is the obvious next check if this reaches the report.
 | R10 | 2026-08-15 | `d308de0` + gated-fusion wiring | R9's checkpoint (`..._041241`), `ablate=shuffle` | 2025 | 0.40 | `eval_conditions_20260815_0453_model_gated_fusion_true_data_radar_ablate_shuffle.log` |
 | R10b | 2026-08-15 | `d308de0` + gated-fusion wiring | R9b's checkpoint (`..._042539`), `ablate=shuffle` | 2026 | 0.40 | `eval_conditions_20260815_0500_model_gated_fusion_true_data_radar_ablate_shuffle.log` |
 | R10c | 2026-08-15 | `d308de0` + gated-fusion wiring | R9c's checkpoint (`..._043836`), `ablate=shuffle` | 2027 | 0.40 | `eval_conditions_20260815_0506_model_gated_fusion_true_data_radar_ablate_shuffle.log` |
+| R11 | 2026-08-15 | `23730bb` | `logs/GaussianLSS/2026_0815_063900/checkpoints/last.ckpt` | 2025 | 0.45 | `eval_conditions_20260815_1423.log` (`_clean` first pass: `..._0934.log`) |
+| R12 | 2026-08-15 | `23730bb` | `logs/GaussianLSS/2026_0815_075800/checkpoints/last.ckpt` | 2025 | 0.45 | `eval_conditions_20260815_1431.log` (`_clean` first pass: `..._0940.log`) |
+| R13 | 2026-08-15 | `23730bb` | R12's checkpoint (`..._075800`), `ablate=shuffle` | 2025 | 0.40 | `eval_conditions_20260815_1443_data_radar_ablate_shuffle.log` |
 
 R5/R6 and their replicates train nothing: they re-evaluate R3's three existing
 checkpoints with the radar input ablated, so their "checkpoint" column points at

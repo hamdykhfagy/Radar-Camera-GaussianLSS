@@ -42,6 +42,10 @@ LOG="$RESULTS_DIR/eval_conditions_$(date +%Y%m%d_%H%M)${TAG}.log"
   echo "checkpoint : $CKPT"
   echo "experiment : $EXPERIMENT"
   echo "overrides  : ${EXTRA[*]:-(none)}"
+  # SPLITS is an env override, so it can be inherited from the shell without
+  # appearing on the command line. Recording it here is what makes a wrong
+  # split set visible in the header instead of only in the body.
+  echo "splits     : ${SPLITS[*]}"
   echo "code       : $(git rev-parse --short HEAD)"
   echo "date       : $(date -Is)"
   echo

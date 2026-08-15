@@ -812,3 +812,64 @@ Visualising the per-sample gate map is the check that would settle it.
 `gated_fusion: true`, radar `channels: [0, 1, 4]`, `nsweeps: 5`,
 `radar_encoder.inC: 3`, residual fusion with zero-init conv,
 `freeze: [backbone, neck, decoder]`, 2000 steps, `init_from` the camera baseline.
+
+---
+
+## 2026-08-15 — Full scale, trained locally (W6)
+
+The main table exists: fusion **45.95** vs matched control **40.74** on the real
+`train` split, evaluated on the original 150-scene `val`. **+5.21 overall, +7.64
+at night**, and +4.58 over the released camera checkpoint. Numbers and caveats in
+`results/baseline.md`.
+
+### Decisions
+
+| Decision | Why | Rejected |
+|---|---|---|
+| Train locally; skip the rented GPU and the W5 download entirely | nuScenes trainval was already on disk (53 GB samples, 139 GB sweeps, all 850 label JSONs, radar caches at both sweep settings), so the plan's "hidden time sink" was already paid. Measured 5.62 it/s at batch 4 with the camera path frozen -- 20 min/epoch, both arms in an evening | Renting a cloud GPU and re-downloading trainval, which the plan assumed was necessary |
+| Reuse the released camera checkpoint rather than retraining a baseline | The paper's budget is 50 epochs at batch 8 (= the config's 360,000 steps at batch 4). Locally that is ~100 h at best, and a 20%-budget from-scratch baseline would be *worse* than the released 41.37 -- lowering our own bar. Both arms share the init, so the delta is unaffected by whose checkpoint it is | Training the camera baseline from scratch, "for independence" |
+| 28,000 steps (4 epochs), identical both arms | Stage 1 fits 591K parameters (7%) onto a converged model: adaptation, not pretraining. Generous enough that undertraining is not an objection, and only ~20 min more per arm than 3 epochs. OneCycle needs the budget up front, so a completed run cannot be extended -- it would have to be redone, and the control redone with it | Reusing the inherited `max_steps: 6460` (0.9 epochs at batch 4), or matching the paper's 360,000 |
+| Still ran the matched control at full scale | W3 established that measuring against the released checkpoint alone overstates the gain, because Stage 1 also refreshes the head. R11 lands 0.63 below R2, reproducing that penalty at scale -- so the control is doing real work | Comparing R12 against R2 only, which would have inflated the result by ~0.6 |
+| Re-ran the discriminator at full scale | The mini result was +2.55; this is +5.21. An effect that grew that much deserves the same test rather than inheriting the earlier verdict | Carrying over the mini-scale conclusion |
+
+### The evaluation-split mistake
+
+The first evaluation of both checkpoints ran on the `_clean` splits, because
+`SPLITS` was still exported in the shell from the mini work and
+`eval_conditions.sh` reads it as `${SPLITS:-...}`. Full-scale models train on the
+real `train` split and must use the original splits.
+
+Cost: nothing numerically (+0.08 control, +0.09 fusion when re-run) but the rows
+were not comparable to R2 until corrected. The fix that matters is the second one:
+`eval_conditions.sh` now prints `splits :` in its log header. An env-var override
+does not appear on the command line, so it was invisible in provenance and only
+discoverable by reading the split names in the body of the log.
+
+### What the numbers say
+
+**The gain roughly doubles with data** -- +2.55 at mini, +5.21 at full scale;
++5.01 to +7.64 at night. Consistent with the architecture: the camera path is
+frozen, so the radar branch and head are the only things learning, and they are
+what benefits from 90x more data.
+
+**Shuffled radar erases all of it** and drops below camera-only on all four
+splits (-6.60 overall, -9.80 at night), with more damage than at mini. A model
+trained on 28,000 samples leans on radar harder, so corrupting it costs more.
+
+### Known weaknesses of this result
+
+Single seed. Checkpoints selected by best `val/metrics/mIoU` on the reporting
+split -- consistent with every prior row, but the two arms peaked at different
+steps (14,065 and 21,098 of 28,000), so the selection bias does not cleanly
+cancel. Both inherit the released checkpoint's provenance on trust.
+
+### Consequence for the efficiency claim
+
+Measured convolutional cost: radar_encoder 4.49 + fusion 1.31 + gate 0.09 =
+**5.90 GMAC, ~19% on top of the camera-only path** (decoder 19.01, backbone 11.82).
+The planned "+146K params = +1.8% overhead" line is therefore misleading -- the
+radar branch runs three convs at full 200x200 BEV resolution, and dense
+convolution does not exploit the grid being 98.8% empty. W7 must report measured
+latency, and the report should say ~19% compute rather than ~2% parameters. If a
+lower number is wanted, encoding radar at 100x100 and upsampling before fusion
+would cut the encoder ~4x on an input that is almost all zeros.
