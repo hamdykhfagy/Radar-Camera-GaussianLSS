@@ -6,6 +6,13 @@
 *.pkl
 *.json.gz
 
+# The one exception to "splits must be committed": the single-scene splits
+# scripts/make_scene_splits.py writes for a per-scene breakdown or a qualitative
+# render. They are ephemeral by design -- 15 single-line files are noise in a
+# directory whose other contents are protocol -- and regenerate in a second.
+# Full path, not a bare glob, so this cannot quietly hide a file elsewhere.
+GaussianLSS/GaussianLSS/data/splits/nuscenes/scenesplit_*.txt
+
 # --- checkpoints / weights ---
 checkpoints/
 *.ckpt
