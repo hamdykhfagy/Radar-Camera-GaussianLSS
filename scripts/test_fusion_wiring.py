@@ -37,7 +37,8 @@ REPO = Path(__file__).resolve().parent.parent
 PACKAGE = REPO / 'GaussianLSS'
 sys.path.insert(0, str(PACKAGE))
 
-from GaussianLSS.common import init_from_checkpoint, load_backbone, setup_model_module  # noqa: E402
+from GaussianLSS.common import (FRESH_PREFIXES, init_from_checkpoint,  # noqa: E402
+                                load_backbone, setup_model_module)
 
 CONFIG_DIR = PACKAGE / 'config'
 CHECKPOINT = PACKAGE / 'checkpoints' / 'effb4_224_480_2.ckpt'
@@ -84,7 +85,11 @@ def make_batch(cfg, device, radar='random'):
         'image': torch.rand((BATCH, CAMERAS, 3, h, w), generator=g),
         'lidar2img': lidar2img.repeat(BATCH, CAMERAS, 1, 1),
     }
-    shape = (BATCH, 5, cfg.data.bev.h, cfg.data.bev.w)
+    # Channel count from the config, never transcribed -- the same rule the BEV
+    # grid follows. This read 5 until the W4 freeze moved the frozen config to
+    # channels [0, 1, 4] and inC 3, which left every check in this file failing
+    # on a shape error rather than on anything it was written to test.
+    shape = (BATCH, len(cfg.data.radar.channels), cfg.data.bev.h, cfg.data.bev.w)
     if radar == 'random':
         batch['radar'] = torch.rand(shape, generator=g)
     elif radar == 'zeros':
@@ -186,9 +191,14 @@ def check_init_from_checkpoint(device):
 
     # Everything not loaded must be the radar branch -- and the radar branch
     # must be in there, or `fresh` being empty would pass this vacuously.
+    #
+    # FRESH_PREFIXES is imported, not copied: the copy that used to live here
+    # went stale the moment W4 added `gate.`, and failed the whole suite on a
+    # legitimate model. Sharing the constant keeps the check pointed at what it
+    # is for -- a *camera-path* key that failed to load.
     assert fresh, 'nothing was left uninitialised, so the radar branch is missing from the model'
     for key in fresh:
-        assert key.startswith(('radar_encoder.', 'fusion.')), \
+        assert key.startswith(FRESH_PREFIXES), \
             f'camera-path parameter {key} was not loaded from the checkpoint'
 
     baseline = load_backbone(CHECKPOINT).to(device).eval()
@@ -224,10 +234,18 @@ def check_stage1_freezing():
 
     model = setup_model_module(cfg).backbone
 
+    # The gate is part of the fusion block when W4's gated_fusion is on, and
+    # absent from the model entirely when it is off -- so the expected set is
+    # read from the config rather than transcribed, for the same reason the
+    # radar channel count above is.
+    expected = {'radar_encoder', 'fusion', 'head'}
+    if cfg.model.get('gated_fusion'):
+        expected.add('gate')
+
     trainable = {name for name, module in model.named_children()
                  if any(p.requires_grad for p in module.parameters())}
-    assert trainable == {'radar_encoder', 'fusion', 'head'}, \
-        f'Stage 1 should train radar_encoder, fusion and head, but trains {sorted(trainable)}'
+    assert trainable == expected, \
+        f'Stage 1 should train {sorted(expected)}, but trains {sorted(trainable)}'
 
     total = sum(p.numel() for p in model.parameters())
     frozen = sum(p.numel() for p in model.parameters() if not p.requires_grad)

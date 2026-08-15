@@ -65,6 +65,14 @@ trainer:
 # Empty = train everything, which is the camera-only baseline.
 freeze: []
 
+# Per-submodule learning-rate multipliers, applied to optimizer.lr. Empty = one
+# parameter group at optimizer.lr, which is what every run through W7 used.
+# Stage 2a sets {decoder: 0.1}: a component converged over 50 epochs should not
+# be handed the same LR as a freshly-initialised radar branch. Names must be
+# submodules of the model and must not also be in `freeze` -- both are asserted
+# in ModelModule.param_groups.
+lr_scale: {}
+
 
 # Initialise weights from another run's checkpoint (D4 Stage 1: the camera-only
 # baseline). Weights only -- no optimizer/epoch state. null = train from scratch.

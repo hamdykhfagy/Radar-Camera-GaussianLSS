@@ -4,7 +4,7 @@ import torch.distributed as dist
 import json
 
 class ModelModule(pl.LightningModule):
-    def __init__(self, backbone, loss_func, metrics, optimizer_args, scheduler_args=None, cfg=None, val_only=False, freeze = ()):
+    def __init__(self, backbone, loss_func, metrics, optimizer_args, scheduler_args=None, cfg=None, val_only=False, freeze = (), lr_scale=None):
         super().__init__()
 
         self.save_hyperparameters(
@@ -22,6 +22,7 @@ class ModelModule(pl.LightningModule):
         self.val_only = val_only
         self.optimizer_args = optimizer_args
         self.scheduler_args = scheduler_args
+        self.lr_scale = dict(lr_scale) if lr_scale else {}
 
     def forward(self, batch):
         return self.backbone(batch)
@@ -115,16 +116,71 @@ class ModelModule(pl.LightningModule):
             v.sampler.shuffle = True
             v.sampler.set_epoch(self.current_epoch)
 
-    def configure_optimizers(self, disable_scheduler=False):
-        parameters = [x for x in self.backbone.parameters() if x.requires_grad]
-        weighting_param = [x for x in self.loss_func.parameters() if x.requires_grad]
+    def param_groups(self):
+        """AdamW parameter groups, and the per-group peak LR OneCycle needs.
 
-        optimizer = torch.optim.AdamW(parameters+weighting_param, **self.optimizer_args)
+        Without `lr_scale` this is one group at optimizer.lr -- bit-for-bit what
+        every run through W7 did, so R1-R13 stay reproducible.
+
+        With it, the named submodules of the backbone train at `lr * scale`.
+        Stage 2a is the reason: unfreezing the decoder hands 3e-4 to 5.7M weights
+        that have been converged for 50 epochs, and the head-refresh penalty
+        already measured at both scales (R4 0.54 below R2, R11 0.63 below R2) is
+        what that does to a converged component on a short schedule -- at ~10x
+        the parameter count. A Stage 2a that damaged both arms would read as
+        "unfreezing does not help" when it was an LR bug, and both arms moving
+        together is exactly the failure a matched control cannot catch.
+
+        Returns (groups, max_lrs) with the unscaled group first.
+        """
+        base_lr = self.optimizer_args['lr']
+
+        groups, max_lrs, claimed = [], [], {}
+        for name, factor in self.lr_scale.items():
+            module = getattr(self.backbone, name, None)
+            assert module is not None, (
+                f"lr_scale names '{name}', which is not a submodule of the model "
+                f"(have: {[k for k, _ in self.backbone.named_children()]})")
+
+            params = [p for p in module.parameters() if p.requires_grad]
+            # A frozen module in lr_scale is always a mistake and a silent one:
+            # the group would be empty, the scale would apply to nothing, and the
+            # run would look like Stage 2a while training exactly Stage 1.
+            assert params, (
+                f"lr_scale scales '{name}' but none of its parameters require "
+                f"grad -- it is in the freeze list, so the scale would do nothing")
+
+            for p in params:
+                other = claimed.get(id(p))
+                assert other is None, (
+                    f"'{name}' and '{other}' share parameters; lr_scale groups "
+                    f"must be disjoint, so do not scale a module and its parent")
+                claimed[id(p)] = name
+
+            groups.append({'params': params, 'lr': base_lr * factor})
+            max_lrs.append(base_lr * factor)
+
+        rest = [p for p in self.backbone.parameters()
+                if p.requires_grad and id(p) not in claimed]
+        rest += [p for p in self.loss_func.parameters() if p.requires_grad]
+        assert rest, 'every trainable parameter is in an lr_scale group'
+
+        return [{'params': rest, 'lr': base_lr}] + groups, [base_lr] + max_lrs
+
+    def configure_optimizers(self, disable_scheduler=False):
+        groups, max_lrs = self.param_groups()
+
+        optimizer = torch.optim.AdamW(groups, **self.optimizer_args)
 
         if disable_scheduler or self.scheduler_args is None:
             scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda lr: 1)
         else:
-            scheduler = torch.optim.lr_scheduler.OneCycleLR(optimizer, **self.scheduler_args)
+            scheduler_args = dict(self.scheduler_args)
+            if len(groups) > 1:
+                # OneCycleLR takes max_lr per group; a scalar would silently give
+                # every group the unscaled peak and undo the whole mechanism.
+                scheduler_args['max_lr'] = max_lrs
+            scheduler = torch.optim.lr_scheduler.OneCycleLR(optimizer, **scheduler_args)
 
         return [optimizer], [{'scheduler': scheduler, 'interval': 'step'}]
 

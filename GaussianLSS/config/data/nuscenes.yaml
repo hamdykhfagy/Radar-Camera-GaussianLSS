@@ -5,6 +5,12 @@ dataset: 'nuscenes_generated'
 # used to get_split
 version: 'v1.0-trainval'                # 'v1.0-mini' for debugging trainval
 val_split: 'val'           # a specific split from validation set, e.g. 'val_rain', 'val_night', 'val_day_clear' or the default 'val' (all scenes in validation set)
+# What the model fits. 'train' is all 700 scenes and is right for anything whose
+# checkpoint is selected on a flat curve (Stage 1). Stage 2a unfreezes the
+# decoder, so it uses 'train_fit' (680) and points val_split at 'train_sel' (20)
+# -- checkpoint selection then never touches the reporting split. See
+# scripts/make_selection_split.py.
+train_split: 'train'
 dataset_dir: ./data/nuscenes
 labels_dir: ./data/nuscenes/labels
 # used to generate dataset

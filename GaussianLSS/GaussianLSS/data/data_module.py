@@ -71,7 +71,13 @@ class DataModule(pl.LightningDataModule):
         return torch.utils.data.DataLoader(dataset, shuffle=shuffle, batch_size=batch_size, **loader_config)
 
     def train_dataloader(self, shuffle=True):
-        return self.get_split('train', stage='train', loader=True, shuffle=shuffle)
+        # Read from config, never hardcoded -- the same rule the BEV grid follows.
+        # Stage 2a fits on `train_fit` and monitors `train_sel`, so that no
+        # checkpoint is selected on the split it is reported on; leaving 'train'
+        # literal here would have made that a two-line patch every time instead
+        # of a config key. See scripts/make_selection_split.py.
+        return self.get_split(self.data_config.get('train_split', 'train'),
+                              stage='train', loader=True, shuffle=shuffle)
 
     def val_dataloader(self, shuffle=False):
         return self.get_split(self.data_config.get('val_split', 'val'), stage='val', loader=True, shuffle=shuffle)

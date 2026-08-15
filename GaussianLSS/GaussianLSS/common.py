@@ -13,6 +13,15 @@ from collections.abc import Callable
 from typing import Tuple, Dict, Optional
 
 
+# Parameter prefixes that a camera-only checkpoint legitimately does not carry:
+# the radar branch, which is freshly initialised by construction. 'gate.' joined
+# the list for the W4 gated-fusion row. Keep it minimal -- it is what stops a
+# prefix rename from silently loading nothing. Exported because
+# scripts/test_fusion_wiring.py asserts against it, and a second copy of this
+# list went stale the moment W4 added to it.
+FRESH_PREFIXES = ('radar_encoder.', 'fusion.', 'gate.')
+
+
 def setup_config(cfg: DictConfig, override: Optional[Callable] = None):
     OmegaConf.set_struct(cfg, False)
 
@@ -38,7 +47,8 @@ def setup_model_module(cfg: DictConfig) -> ModelModule:
                                cfg.optimizer, cfg.scheduler,
                                cfg=cfg,
                                val_only=cfg.val_only,
-                               freeze=cfg.freeze)
+                               freeze=cfg.freeze,
+                               lr_scale=cfg.get('lr_scale'))
 
     return model_module
 
@@ -60,6 +70,20 @@ def setup_experiment(cfg: DictConfig) -> Tuple[ModelModule, DataModule, Callable
         n = len(radar.get('channels', [0, 1, 2, 3, 4]))
         assert n == cfg.model.radar_encoder.inC, (
             f"radar.channels selects {n} channels but radar_encoder.inC={cfg.model.radar_encoder.inC}")
+
+    # data.image.h/w reaches the model (backbone input size, and img_h/img_w in
+    # get_pixel_coords_3d); img_params.final_dim reaches the loader. Switching
+    # resolution means changing both, and changing only one is silent: the
+    # backbone is fully convolutional so it accepts any size, and
+    # get_pixel_coords_3d then spreads the feature grid over the *old* pixel
+    # extent, unprojecting every ray at the wrong scale. No shape error, no
+    # warning, just a worse number. `data/img_params=scale_0_5` on its own is
+    # exactly this mistake.
+    final_h, final_w = cfg.data.img_params.final_dim
+    assert (final_h, final_w) == (cfg.data.image.h, cfg.data.image.w), (
+        f"img_params.final_dim is {[final_h, final_w]} but data.image is "
+        f"[{cfg.data.image.h}, {cfg.data.image.w}] -- set both, e.g. "
+        f"data/img_params=scale_0_5 data.image.h={final_h} data.image.w={final_w}")
 
     model_module = setup_model_module(cfg)
     data_module = setup_data_module(cfg)
@@ -103,11 +127,7 @@ def init_from_checkpoint(backbone, checkpoint_path, device=torch.device('cpu')):
 
     missing, unexpected = backbone.load_state_dict(state_dict, strict=False)
 
-    # 'gate.' joins the list for the W4 gated-fusion row: like radar_encoder and
-    # fusion it is absent from every camera-only checkpoint by construction, so
-    # it is a legitimate missing key rather than a mismatch. Keep this list
-    # minimal -- it is what stops a prefix rename from silently loading nothing.
-    allowed = ('radar_encoder.', 'fusion.', 'gate.')
+    allowed = FRESH_PREFIXES
     unexpected = [k for k in unexpected if not k.startswith(allowed)]
     bad_missing = [k for k in missing if not k.startswith(allowed)]
     if unexpected or bad_missing:

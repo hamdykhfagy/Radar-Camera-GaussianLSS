@@ -1,0 +1,50 @@
+# @package _global_
+#
+# Stage 2a, camera-only control. D4's "unfreeze and jointly fine-tune at low LR"
+# -- partially: the decoder is unfrozen, the backbone and neck stay frozen.
+#
+# This is the control arm. It exists for the same reason R4 and R11 did: Stage 2a
+# refreshes a large converged component, and any accuracy that buys must be
+# charged to unfreezing rather than to radar. Run it with the identical schedule
+# to GaussianLSSFusionStage2 and report Stage 1 and Stage 2a as separate rows --
+# the Stage-1 delta is already banked in results/baseline.md and does not get
+# overwritten by whatever this produces.
+defaults:
+  - GaussianLSS
+
+# Decoder unfrozen; backbone and neck stay frozen. Deliberately not [backbone]:
+# gs_render sits downstream of the neck and upstream of the fusion point, so
+# freezing both keeps val/num_gaussians bit-identical across the two arms, which
+# is the check that proves the camera path did not move. Unfreezing the neck
+# would cost that check for a component the fusion point cannot reach anyway.
+freeze: [backbone, neck]
+
+# The decoder has been converged for 50 epochs; the head, radar encoder and
+# fusion conv have not. 3e-4 into 5.7M pretrained weights on a 2-epoch schedule
+# is how the R4/R11 head-refresh penalty (-0.54, -0.63 against R2) gets
+# reproduced at 10x the parameter count. See ModelModule.param_groups.
+optimizer:
+  lr: 1e-4          # base, for head + fusion branch: 3e-4 -> 1e-4 for a continuation
+lr_scale:
+  decoder: 0.1      # 1e-5
+
+data:
+  # Checkpoint selection never touches the reporting split (W7). Both arms fit
+  # 680 scenes and are monitored on the same held-out 20; results/baseline.md
+  # rows still come from eval_conditions.sh on the full 150-scene val.
+  train_split: train_fit
+  val_split: train_sel
+
+trainer:
+  # ~2 epochs at batch 4 on 680 scenes (6,800 steps/epoch). The W6 curves show
+  # Stage 1 converged inside one epoch; Stage 2a trains 10x the parameters, so
+  # this doubles that budget rather than inheriting W6's 28,000. OneCycle needs
+  # total steps up front, so this cannot be extended after the fact -- changing
+  # it means redoing both arms.
+  max_steps: 14000
+  val_check_interval: 0.25    # 8 validation points, as W6 had
+
+# Note for whoever reads the curves: the decoder carries BatchNorm2d, so
+# unfreezing it also unfreezes its running statistics at batch size 4. If the
+# two arms diverge in a way the IoU curves cannot explain, that is the first
+# thing to check.

@@ -1073,3 +1073,89 @@ fix they depend on (`ModelCheckpoint(filename='last', monitor='val/metrics/mIoU'
 saves the *best* model under a name that says otherwise, so no run in this repo
 has ever written its final weights), and the range-stratified IoU that D3
 promised in W1 and that nothing in `metrics.py` computes.
+
+## 2026-08-15 — Stage 2a: unfreezing the decoder (wiring only)
+
+No numbers yet. This entry records the reasoning and the wiring, so that when the
+runs happen the decision is already on the record rather than reconstructed from
+whichever way the result went.
+
+### Why this is the next run
+
+W6 concluded "more training would buy nothing", from curves that are flat on the
+control from step 3,515 (0.18 IoU of total spread) and trendless on fusion in a
+45.4-46.0 band from step 7,031. The corollary was not drawn at the time: if more
+data and more steps buy nothing, the binding constraint is **capacity**, and
+Stage 1 trains 591K of 8.47M parameters.
+
+The W4 gate diagnostic points the same way. Feeding the model another scene's
+radar moves `val/gate_mean` by 0.0005, which was read -- correctly -- as a static
+spatial prior rather than per-sample trust. The unasked question is why it could
+only learn a static prior: the decoder downstream is frozen to a distribution
+that has never contained radar, so the fusion block's only degree of freedom is a
+fixed reweighting of *where* radar evidence is injected. It cannot teach anything
+downstream to read a radar-informed BEV map. That is a property of the freeze
+list, not of gating.
+
+The decoder is the natural first move on the merits, too: 19.01 of 68.31 GMAC
+(the largest arithmetic block), directly downstream of the fusion point, and the
+only stage with a 200 -> 25 -> 200 receptive field -- the machinery that would
+propagate a handful of returns into vehicle-shaped regions. The W3 decision table
+already named it: "training the decoder too -- defensible, and the obvious thing
+to try in W4 if radar's gain plateaus". It has plateaued.
+
+### Decisions
+
+| Decision | Why | Rejected |
+|---|---|---|
+| Hold out 20 scenes from `train` for checkpoint selection, not from `val` | Stage 2a curves will not be flat, so selection-on-the-reporting-split stops cancelling in the delta. Carving the holdout out of `val` would mean reporting on 130 scenes and breaking comparability with R1-R13 *and* with every published number; taking it from `train` costs 2.9% of the fitting data, which W6's convergence curves say is nothing | Holding back ~20 val scenes; or keeping selection on `val` and stating the bias, which worked only because the curves were flat |
+| Stratify the holdout by the D3 conditions | A selection set that happened to contain no night scenes would select checkpoints blind to the condition carrying this project's headline. `rain+night` is 13 of 700 scenes and rounds to a quota of zero, so small strata get a floor of 1 | Uniform random 20, which is unbiased in expectation and silent when it is not |
+| Unfreeze the **decoder only**; backbone and neck stay frozen | `gs_render` sits downstream of the neck and upstream of the fusion point, so freezing both keeps `val/num_gaussians` bit-identical across arms -- the standing evidence that the camera path did not move. Unfreezing the neck forfeits that check for a component the fusion point cannot reach | Full unfreeze (D4's Stage 2 proper), which changes several things at once and costs the Gaussian identity check |
+| Discriminative LR: base 1e-4, decoder 1e-5 | 3e-4 into 5.7M weights converged over 50 epochs is how the head-refresh penalty already measured at both scales (R4 -0.54, R11 -0.63 against R2) gets reproduced at ~10x the parameter count. A Stage 2a that damaged both arms would read as "unfreezing does not help" -- a wrong conclusion this project would otherwise write down, and one a matched control cannot catch, since both arms move together | A single LR for everything, which is what every run through W7 used and is correct only while the pretrained parts are frozen |
+| Report Stage 1 and Stage 2a as separate rows, whatever happens | The delta may compress as the control improves. That is informative either way and retracts nothing: the Stage-1 rows are committed with their provenance | Replacing the headline with whichever number is larger |
+
+### What was wired
+
+- `scripts/make_selection_split.py` -> `train_fit` (680) + `train_sel` (20),
+  committed like every other split, with `--check` for staleness.
+- `data.train_split` config key; `train_dataloader` no longer hardcodes `'train'`.
+- `lr_scale` config key and `ModelModule.param_groups`. Two assertions matter:
+  scaling a frozen module raises (it would silently train Stage 1 while looking
+  like Stage 2a), and OneCycleLR is handed a per-group `max_lr` list (a scalar
+  gives every group the unscaled peak and undoes the mechanism -- the run still
+  converges, and reports a number from a schedule the config says it did not use).
+- `GaussianLSSStage2` / `GaussianLSSFusionStage2` experiments, differing only in
+  radar. The control's freeze list is in its config now rather than passed on the
+  command line as R11's was; a forgotten override is the cheapest way to lose the
+  single-variable claim.
+- `scripts/test_stage2_wiring.py`: 8 checks, no dataset or GPU needed.
+
+### Three tests had been failing since W4
+
+Found while running the suite, not by looking for them. All three are the same
+failure mode -- a constant transcribed into a test that the W4 config freeze then
+moved -- and all three are now read from the config, which is the rule
+`65b4c07` established for the BEV grid:
+
+- `test_fusion_wiring.py` built a 5-channel radar tensor after the frozen config
+  moved to `channels: [0, 1, 4]`, so **every check in the file** died on a shape
+  error rather than on anything it tests.
+- its copy of the allowed-fresh-prefix list went stale when gated fusion added
+  `gate.`; the list now lives in `common.py` as `FRESH_PREFIXES` and is imported
+  by both.
+- its expected Stage-1 trainable set omitted `gate`.
+
+The suite was written in W3 as insurance against a wiring bug masquerading as
+"radar did not help" (cut-line C2). It had been dead for a day, through the two
+full-scale runs that produced the headline. Nothing in those runs depends on it
+-- the checks pass now, on the same code -- but the insurance was not in force
+when it was being relied on. Worth one line in the report's limitations: a test
+that fails loudly on startup is not the same as a test that runs.
+
+### Not done here
+
+The runs themselves. Also unchanged from the W7 status: 3-seed finals,
+range-stratified IoU (D3, promised in W1, still absent from `metrics.py`), and
+the 448x800 resolution question -- which is cheap only if the upstream release
+includes a checkpoint at that setting, and is worth as much for protocol
+comparability with published work as for IoU.

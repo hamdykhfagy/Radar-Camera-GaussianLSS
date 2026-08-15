@@ -1,0 +1,64 @@
+# @package _global_
+#
+# Stage 2a, fusion arm: the W4 frozen config with the decoder unfrozen.
+#
+# Why this run exists. The W6 convergence curves show the control flat from step
+# 3,515 and fusion oscillating in a 45.4-46.0 band from step 7,031 with no trend,
+# so more data and more steps buy nothing -- the binding constraint is capacity,
+# and Stage 1 trains 591K of 8.47M parameters. The gate diagnostic points the
+# same way: feeding another scene's radar moves val/gate_mean by 0.0005, so the
+# gate learned a static spatial prior rather than per-sample trust. It could
+# hardly learn anything else, because the only thing downstream of the fusion
+# point is a decoder frozen to a distribution that has never contained radar.
+#
+# The decoder is the largest arithmetic block in the model (19.01 of 68.31 GMAC),
+# sits directly downstream of the fusion point, and is the only stage with a
+# 200 -> 25 -> 200 receptive field -- the machinery that would propagate a handful
+# of returns into vehicle-shaped regions. It is the largest untested axis, and
+# the W3 decision table already named it: "training the decoder too -- defensible,
+# and the obvious thing to try in W4 if radar's gain plateaus". It has plateaued.
+#
+# The delta may compress as the control improves. That is an informative outcome
+# either way and does not retract anything: the Stage-1 rows in
+# results/baseline.md are committed with their provenance and stand on their own.
+#
+# Run both arms, identical but for the experiment name:
+#
+#   python scripts/train.py +experiment=GaussianLSSStage2 \
+#       init_from=$PWD/logs/GaussianLSS/2026_0815_063900/checkpoints/last.ckpt
+#   python scripts/train.py +experiment=GaussianLSSFusionStage2 \
+#       init_from=$PWD/logs/GaussianLSS/2026_0815_075800/checkpoints/last.ckpt
+#
+# Those two `last.ckpt` files are R11 and R12 -- and per the W7 note they are the
+# *best-on-val* checkpoints, so this continuation starts from a val-selected
+# state. Both arms inherit that identically, so the delta is unaffected, but the
+# absolute Stage-2a numbers carry it and the report must say so. Starting instead
+# from checkpoints/effb4_224_480_2.ckpt makes this a single-stage run with the
+# decoder unfrozen throughout: also valid, cleaner provenance, but it discards
+# the Stage-1 adaptation and needs the full 28,000 steps on both arms.
+defaults:
+  - GaussianLSSFusion
+
+# See GaussianLSSStage2.yaml for why the neck stays frozen: it keeps
+# val/num_gaussians identical across arms, which is the evidence that the camera
+# path did not move.
+freeze: [backbone, neck]
+
+optimizer:
+  lr: 1e-4
+lr_scale:
+  decoder: 0.1
+
+data:
+  train_split: train_fit
+  val_split: train_sel
+
+trainer:
+  max_steps: 14000
+  val_check_interval: 0.25
+
+# Free prediction to check while this runs, from the diagnosis above: if the
+# frozen decoder is what confined the gate to a static spatial prior, then
+# val/gate_mean should become input-responsive here -- the intact-vs-shuffled gap
+# was 0.0005 in W4. It is logged per split already, so testing this costs one
+# extra ablated eval and no training time.
