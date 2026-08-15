@@ -873,3 +873,57 @@ convolution does not exploit the grid being 98.8% empty. W7 must report measured
 latency, and the report should say ~19% compute rather than ~2% parameters. If a
 lower number is wanted, encoding radar at 100x100 and upsampling before fusion
 would cut the encoder ~4x on an input that is almost all zeros.
+
+### D5 validated (W5 exit)
+
+D5 permits reusing the reproduction checkpoint as the baseline **"if your
+reproduction checkpoint used the same schedule you'll use for fusion"**. That
+condition is **not** met and should not be claimed: `effb4_224_480_2.ckpt` was
+trained by the authors for 50 epochs at batch 8 with a cosine schedule and
+nothing frozen; our Stage 1 is 4 epochs at batch 4, OneCycle-linear, camera path
+frozen. Different schedule, different trainable set, different optimiser
+trajectory.
+
+What licenses the reuse instead is **R11**: a control given the identical
+Stage-1 schedule from the identical initialisation, so R12 - R11 is
+single-variable no matter how the shared starting point was produced. This is
+strictly stronger than D5's escape clause, which would have compared fusion
+against a checkpoint that never received the Stage-1 head refresh -- and R11
+lands 0.63 below R2, so that refresh is worth about 0.6 IoU. Taking D5's
+shortcut would have folded that penalty into the radar gain and overstated it.
+
+W5's exit criterion ("full-scale baseline number is logged with the four-way
+split") is met twice: R2 at 41.37 / 40.85 / 39.81 / 41.58 and R11 at
+40.74 / 40.09 / 39.08 / 41.01, both on the original splits.
+
+**Budget:** D5 capped rented compute at EUR 150 and assumed two rented full-scale
+runs. Spent: **EUR 0**. nuScenes trainval was already on local disk and Stage 1
+converges in under an hour of RTX 5070 time per arm, so the entire study --
+mini development, four ablations, and both full-scale runs -- ran on one
+consumer GPU. Worth one line in the report: it is a reproducibility claim, not
+just a cost saving.
+
+### Convergence evidence: 4 epochs was already generous
+
+Validation IoU at each of the seven validation points (every half epoch):
+
+| step | R11 control | R12 fusion |
+|---|---|---|
+| 3,515 | 40.60 | 43.89 |
+| 7,031 | 40.56 | 44.96 |
+| 10,548 | 40.61 | 44.77 |
+| 14,064 | **40.74** | 45.91 |
+| 17,581 | 40.73 | 45.41 |
+| 21,097 | 40.74 | **45.95** |
+| 24,614 | 40.68 | 45.72 |
+
+The control is flat from half an epoch (0.18 total spread). Fusion reaches ~44.9
+within one epoch and then oscillates in a 45.4-46.0 band with no trend. **More
+training would buy nothing**, which also answers whether rented compute was worth
+it: the constraint was never compute, it was convergence, and both arms converged.
+
+Two consequences. Future full-scale runs can use 7,000-14,000 steps rather than
+28,000, halving the cost of adding seeds. And the reported figures are maxima of
+flat noisy bands -- honest central values are ~40.67 and ~45.6, giving a delta of
++4.9 to +5.2 however the checkpoint is selected, so the headline does not depend
+on the selection rule.
