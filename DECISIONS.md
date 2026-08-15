@@ -1159,3 +1159,80 @@ range-stratified IoU (D3, promised in W1, still absent from `metrics.py`), and
 the 448x800 resolution question -- which is cheap only if the upstream release
 includes a checkpoint at that setting, and is worth as much for protocol
 comparability with published work as for IoU.
+
+## 2026-08-16 — Stage 2a ran: the delta grew, the hypothesis did not survive
+
+Numbers in `results/baseline.md`. Fusion **46.44** vs matched control **40.33**
+on `val`, **+6.11 overall and +9.09 at night**, against Stage 1's +5.21 / +7.64.
+
+### What was predicted, and what happened
+
+Three things were written down before the runs. Recording how each landed is the
+point of writing them down.
+
+| Prediction | Outcome |
+|---|---|
+| The delta may compress as the control improves | **Wrong, and in the useful direction.** The control *fell* 0.41; fusion rose 0.49; the delta grew by 0.90 |
+| Capacity is the binding constraint, so unfreezing the decoder is the largest untested axis | **Mostly falsified.** 5.7M parameters, the largest arithmetic block in the model, directly downstream of the fusion point: worth **+0.49 IoU** to the fusion arm |
+| If the frozen decoder confined the gate to a static spatial prior, `gate_mean` should become input-responsive once it trains | **Falsified.** Shuffled radar moves the gate 0.0004, against 0.0005 with the decoder frozen |
+
+The capacity argument was reasonable and is now measured: the W6 curves were flat,
+Stage 1 trains 591K of 8.47M parameters, and "more data buys nothing, so capacity
+binds" is the natural corollary. It is simply not what this model does. Whatever
+separates 46.44 from the 57.3 a related model reports on this base architecture,
+the frozen decoder accounts for about half a point of it. The remaining
+candidates are resolution and end-to-end backbone training -- and W8 priced
+448x800 at 56 days locally, so neither is reachable here.
+
+The gate result is the more interesting one. Two independent tests, with the
+decoder frozen and unfrozen, both say the gate is a **static spatial prior** and
+not per-sample sensor arbitration. The level moved a lot (0.549 -> 0.398, well off
+its 0.5 initialisation) while the input-response stayed at zero. That is a
+sharper claim than W4 could make alone, and it is the one the report should make.
+
+### Decisions
+
+| Decision | Why | Rejected |
+|---|---|---|
+| Report Stage 1 and Stage 2a as separate rows, and lead with Stage 1 | Stage 2a's +6.11 is the larger number, but it is one seed, continued from val-selected checkpoints, and buys its extra delta mostly by the control getting *worse*. Stage 1 is the cleaner claim and is already replicated | Replacing the headline with the bigger delta |
+| Lead with `final.ckpt` | Selected by no metric. `best` is now honestly selected too (on `train_sel`), but its ranking did not transfer to `val`, so the un-selected checkpoint is the one that needs no explanation | Reporting only `best`, which is 0.3-0.7 lower on the delta anyway |
+| Keep `train_sel` out of the results table entirely | It sits ~15 IoU above `val` for both arms: nuScenes scenes are consecutive segments of longer drives, so scenes held out of `train` share sessions and locations with the 680 fitted. Valid as a stopping signal, invalid as a generalisation estimate | Quoting 55.25 / 59.60 anywhere a reader might mistake them for results |
+| Do not re-run W6 or the mini ablations for the BatchNorm bug below | It affects both arms, no learnable weight moved, and the mini rows validate once per epoch so they never triggered it. Re-running the full-scale pair to change nothing that has been measured is not a good use of the remaining weeks | Re-running everything "to be safe", or leaving the bug unfixed for future runs |
+
+### The BatchNorm bug, found by chasing a statistic that should not have moved
+
+`val/num_gaussians` reads 4407.9 for R11 and 4369.7 for R12. It should be
+identical: it counts Gaussians surviving the opacity filter, opacities come from
+the neck, and the neck is frozen in both arms.
+
+Direct weight comparison against `effb4_224_480_2.ckpt`, all four full-scale
+checkpoints:
+
+```
+learnable tensors moved in backbone+neck : 0 / 526   (R11, R12, R14, R15)
+BatchNorm buffers moved                  : 172       (all four)
+```
+
+So freezing works for gradients and the single-variable claim is intact -- but
+`requires_grad_(False)` does not stop BatchNorm running statistics, and only eval
+mode does. `on_train_epoch_start` set the frozen modules to eval; lightning calls
+`.train()` on the whole module again after **every validation loop**. With
+`val_check_interval` 0.5 (W6) or 0.25 (Stage 2a), the frozen backbone and neck
+spent most of training in train mode, and their statistics drifted -- differently
+in the two arms, which is exactly why `num_gaussians` stopped agreeing.
+
+Fixed by overriding `ModelModule.train`, so the invariant is restored on whichever
+call lightning makes rather than on the ones known today. The test that was
+supposed to catch this passed throughout: it simulated `train()` then
+`on_train_epoch_start()`, which is the epoch boundary, and never the
+validation-then-resume path. It now asserts both, with a negative control that
+reproduces the bug (21 neck BatchNorms in train mode with the override bypassed,
+0 with it).
+
+Two lessons worth the report's limitations section. **A passing test proves only
+that the sequence it simulates is safe** -- this one had been green since W3 while
+the failure it existed to prevent was happening every half-epoch. And
+`num_gaussians` was a *proxy* for "the camera path did not move"; it is sensitive
+to BN drift, which is harmless, as well as to an unfrozen path, which is not. The
+proxy has been replaced in `results/baseline.md` with the direct weight
+comparison, which is what the claim was always about and which is cheaper to run.

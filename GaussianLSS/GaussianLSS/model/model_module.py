@@ -184,6 +184,34 @@ class ModelModule(pl.LightningModule):
 
         return [optimizer], [{'scheduler': scheduler, 'interval': 'step'}]
 
+    def train(self, mode=True):
+        """Keep frozen submodules in eval mode on every path lightning uses.
+
+        `requires_grad_(False)` stops gradients, not BatchNorm running statistics
+        -- those update whenever the module is in train mode, with no gradient
+        and no warning. `on_train_epoch_start` was the guard against that, but it
+        only fires at epoch boundaries, and lightning calls `.train()` on the
+        whole module again after *every* validation loop. With
+        val_check_interval 0.5 (W6) or 0.25 (Stage 2a), the frozen backbone and
+        neck were therefore back in train mode for most of training.
+
+        Measured on the four full-scale checkpoints: **zero** learnable tensors
+        in backbone or neck moved -- freezing worked, and the single-variable
+        claim holds -- but 172 BatchNorm buffers did, and they moved *differently*
+        in the two arms. That is why `val/num_gaussians`, which W3 used as
+        evidence that the camera path had not moved, reads 4407.9 for R11 and
+        4369.7 for R12 instead of one shared number.
+
+        Overriding `train` rather than adding another hook is deliberate: it
+        catches whichever call lightning makes, including ones added by a future
+        version, instead of enumerating the ones known today.
+        """
+        super().train(mode)
+        if mode:
+            for freeze_layer in self.frozen:
+                freeze_layer.eval()
+        return self
+
     def on_train_epoch_start(self):
         for freeze_layer in self.frozen:
             freeze_layer.eval()

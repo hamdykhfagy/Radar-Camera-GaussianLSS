@@ -20,6 +20,9 @@ containing "rain" / "night", remainder is day-clear.
 | R11 | Camera-only control, **full-scale** Stage 1 on `train` | nuScenes trainval | `val`, 150 scenes | 40.74 | 40.09 | 39.08 | 41.01 |
 | R12 | **Radar–camera fusion, full-scale** Stage 1 on `train` | nuScenes trainval | `val`, 150 scenes | **45.95** | **45.66** | **46.72** | **46.00** |
 | | **Δ (R12 − R11)** | | | **+5.21** | **+5.57** | **+7.64** | **+4.99** |
+| R14 | Camera-only control, **Stage 2a** (decoder unfrozen) | nuScenes trainval | `val`, 150 scenes | 40.33 | 39.80 | 38.69 | 40.56 |
+| R15 | **Radar–camera fusion, Stage 2a** (decoder unfrozen) | nuScenes trainval | `val`, 150 scenes | **46.44** | **46.15** | **47.78** | **46.47** |
+| | **Δ (R15 − R14)** | | | **+6.11** | **+6.35** | **+9.09** | **+5.91** |
 
 R3 and R4 are means over seeds 2025/2026/2027 (±  sample standard deviation),
 reported on `val_clean`, which removes the 4 scenes they saw during mini training
@@ -245,6 +248,26 @@ and R4 on every split (4360 / 4536 / 3583 / 4392). The Gaussian rendering stage
 is upstream of the fusion point, so an unfrozen backbone or neck would move these
 numbers. They do not move: the camera path in R3 and R4 is bit-for-bit the
 upstream checkpoint, and everything the table shows happens after `gs_render`.
+
+> **Corrected in W8, and the statistic replaced.** "Bit-for-bit" holds for every
+> *learnable* weight and not for the BatchNorm buffers. Frozen modules were put
+> back into train mode after every mid-epoch validation (see `DECISIONS.md`
+> 2026-08-16), so their running statistics kept updating. These mini rows are
+> unaffected in practice — they validate once per epoch, so the epoch-start hook
+> restored eval mode before the next training batch, which is exactly why their
+> `num_gaussians` agree — but R11 and R12 validate twice per epoch and theirs do
+> not agree (4407.9 vs 4369.7). The check itself was therefore weaker than it
+> looked: it is sensitive to BN drift, which is harmless, as well as to a
+> genuinely unfrozen path, which is not. It is superseded by a direct comparison
+> of the weights, which is what the claim was always about:
+>
+> ```
+> learnable tensors in backbone+neck differing from effb4_224_480_2.ckpt
+>   R11 0/526   R12 0/526   R14 0/526   R15 0/526
+> ```
+>
+> Zero in all four full-scale runs. The single-variable claim stands on that,
+> not on `num_gaussians`.
 
 **Reading R2.** Day-clear 41.58 > rain 40.85 > night 39.81 — the camera-only model
 loses 0.7 IoU in rain and 1.8 at night relative to day-clear. That degradation is
@@ -591,6 +614,119 @@ trained on 320, so corrupting it costs more.
   measured. `eval_conditions.sh` now records the split set in its log header so
   the mistake is visible rather than silent.
 
+## Stage 2a: unfreezing the decoder (W8)
+
+R14/R15 continue R11/R12 with the **decoder unfrozen** — backbone and neck stay
+frozen — for 14,000 further steps (~2 epochs) at base LR 1e-4 with the decoder at
+1e-5. Both arms identical but for radar. Checkpoints are selected on `train_sel`,
+20 scenes held out of `train`, so for the first time in this file selection never
+touches the reporting split; `val` remains the full 150 scenes.
+
+| Split | R11 ctrl | R12 fusion | Δ S1 | R14 ctrl | R15 fusion | **Δ S2a** |
+|---|---|---|---|---|---|---|
+| overall | 40.74 | 45.95 | +5.21 | 40.33 | **46.44** | **+6.11** |
+| rain | 40.09 | 45.66 | +5.57 | 39.80 | **46.15** | **+6.35** |
+| night | 39.08 | 46.72 | +7.64 | 38.69 | **47.78** | **+9.09** |
+| day-clear | 41.01 | 46.00 | +4.99 | 40.56 | **46.47** | **+5.91** |
+
+Rows are `final.ckpt`, the end-of-training state selected by no metric. On
+`best.ckpt` the deltas are +5.72 / +6.11 / +8.38 / +5.49 — same direction,
+0.3-0.7 smaller. Nothing here depends on which is reported.
+
+**The delta grew; it did not compress.** `DECISIONS.md` recorded the opposite
+expectation in advance — that unfreezing would help the control more, since the
+control has more to gain from a refreshed decoder. Instead the control *fell*
+0.41 and fusion rose 0.49.
+
+**But the capacity hypothesis is mostly falsified.** Stage 2a was run because the
+W6 curves were flat and the natural corollary was that capacity, not data, was
+binding: Stage 1 trains 591K of 8.47M parameters. Unfreezing the decoder — 5.7M
+parameters, the largest arithmetic block in the model (19.01 of 68.31 GMAC),
+sitting directly downstream of the fusion point — bought the fusion arm **+0.49
+IoU**. That is not what a capacity-bound model does. Whatever separates 46.44
+from the 57.3 that a related model reports on this base architecture, the frozen
+decoder was worth about half a point of it; the rest must be resolution and
+end-to-end backbone training.
+
+**The control got worse on `val` while looking much better on `train_sel`** —
+55.25 there against 40.33 here, and 0.41 below its own Stage-1 self. Stage 2a
+fits the training distribution harder without generalising. This is the matched
+control earning its keep: the fusion arm's +4.35 on `train_sel` would otherwise
+have read as progress rather than as two arms drifting apart.
+
+⚠️ **`train_sel` is not a generalisation estimate and must not be reported as
+one.** It sits ~15 IoU above `val` for both arms. nuScenes scenes are consecutive
+segments of longer drives, so 20 scenes held out of `train` share sessions and
+locations with the 680 that were fitted. It is a valid *stopping* signal — which
+is all it is used for — and its ranking did not even transfer: `final` beats
+`best` on `val` for the fusion arm despite losing on `train_sel`. Within-run
+spread was 0.25, so that is noise, not a defect, but it is the reason to keep
+reporting both checkpoints.
+
+### Convergence: Stage 2a converged as fast as Stage 1
+
+Validation IoU on `train_sel` at the eight validation points:
+
+| | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | spread |
+|---|---|---|---|---|---|---|---|---|---|
+| R14 control | **55.49** | 55.30 | 55.25 | 55.31 | 55.39 | 55.23 | 55.32 | 55.25 | 0.26 |
+| R15 fusion | 59.43 | 59.47 | 59.59 | 59.61 | **59.68** | 59.46 | 59.61 | 59.60 | 0.25 |
+
+Flat from the first point in both arms. The bumpy-curve risk that motivated the
+selection split did not materialise — which does not retire the split, since
+"the curve turned out flat" is only knowable afterwards.
+
+### Discriminator at Stage 2a
+
+R16 is R15's own weights with radar shuffled scene-to-scene:
+
+| Split | R14 ctrl | R15 intact | R16 shuffled | damage | vs control |
+|---|---|---|---|---|---|
+| overall | 40.33 | 46.44 | 39.12 | **−7.32** | −1.21 |
+| rain | 39.80 | 46.15 | 38.90 | −7.25 | −0.90 |
+| night | 38.69 | 47.78 | 36.56 | **−11.22** | −2.13 |
+| day-clear | 40.56 | 46.47 | 39.36 | −7.11 | −1.20 |
+
+Wrong-scene radar again erases the entire gain and puts the model below
+camera-only on all four splits. The damage is larger than at Stage 1 (−7.32 vs
+−6.60 overall, −11.22 vs −9.80 at night) while the shuffled *absolute* is
+essentially unchanged (39.12 vs 39.35) — the model leans on radar harder, so the
+same corrupted input costs it more.
+
+### The gate is still not input-adaptive
+
+The Stage-2a config recorded a prediction before the run: if the frozen decoder
+was what confined the gate to a static spatial prior, `val/gate_mean` should
+become input-responsive once the decoder could learn. It does not.
+
+| | rain | night | day-clear | overall |
+|---|---|---|---|---|
+| intact | 0.4043 | 0.3926 | 0.3972 | 0.3981 |
+| shuffled | 0.4039 | 0.3926 | 0.3969 | 0.3979 |
+
+Another scene's radar moves the gate by 0.0004 / 0.0000 / 0.0003 — the same
+non-response W4 measured at 0.0005 with the decoder frozen. The prediction is
+falsified and the frozen decoder was not the explanation.
+
+What *did* change is the level: ≈0.549 at Stage 1, ≈0.398 here, so the gate has
+moved decisively off its 0.5 initialisation and learned a stronger prior. The
+night-below-day-clear ordering survives (0.3926 vs 0.3972). The W4 reading stands
+unchanged and is now tested twice: **a static spatial prior, not per-sample
+sensor arbitration.**
+
+### Caveats
+
+- Single seed, and the effect being claimed here (+0.49 absolute on the fusion
+  arm) is far smaller than at Stage 1, so it is the least seed-protected number
+  in this file. The *delta* (+6.11) is not: it is an order of magnitude above
+  plausible seed noise.
+- Both arms inherit R11/R12, which are `last.ckpt` files selected on `val`. The
+  starting point therefore carries the old selection bias identically in both
+  arms; the delta is unaffected, the absolutes are not.
+- Frozen-module BatchNorm buffers drifted during training in these runs and in
+  W6's (see the correction above and `DECISIONS.md` 2026-08-16). No learnable
+  camera-path weight moved in any of them.
+
 ## Efficiency: what the radar branch costs (W7)
 
 D3's secondary numbers. Both arms in one process, interleaved, batch 1, fp32,
@@ -669,6 +805,9 @@ python scripts/bench_latency.py +experiment=GaussianLSSFusion \
 | R11 | 2026-08-15 | `23730bb` | `logs/GaussianLSS/2026_0815_063900/checkpoints/last.ckpt` | 2025 | 0.45 | `eval_conditions_20260815_1423.log` (`_clean` first pass: `..._0934.log`) |
 | R12 | 2026-08-15 | `23730bb` | `logs/GaussianLSS/2026_0815_075800/checkpoints/last.ckpt` | 2025 | 0.45 | `eval_conditions_20260815_1431.log` (`_clean` first pass: `..._0940.log`) |
 | R13 | 2026-08-15 | `23730bb` | R12's checkpoint (`..._075800`), `ablate=shuffle` | 2025 | 0.40 | `eval_conditions_20260815_1443_data_radar_ablate_shuffle.log` |
+| R14 | 2026-08-15 | `e2c7eaf` | `logs/GaussianLSS/2026_0815_212843/checkpoints/final.ckpt`, continued from R11 | 2025 | 0.45 | `eval_conditions_20260815_2317.log` (`best.ckpt`: `..._2304.log`) |
+| R15 | 2026-08-15 | `e2c7eaf` | `logs/GaussianLSS/2026_0815_221020/checkpoints/final.ckpt`, continued from R12 | 2025 | 0.45 | `eval_conditions_20260815_2323.log` (`best.ckpt`: `..._2311.log`) |
+| R16 | 2026-08-15 | `e2c7eaf` | R15's checkpoint (`..._221020`), `ablate=shuffle` | 2025 | 0.45 | `eval_conditions_20260815_2334_data_radar_ablate_shuffle.log` |
 
 R5/R6 and their replicates train nothing: they re-evaluate R3's three existing
 checkpoints with the radar input ablated, so their "checkpoint" column points at

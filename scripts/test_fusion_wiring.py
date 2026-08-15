@@ -267,14 +267,27 @@ def check_frozen_batchnorm_stays_eval():
     cfg = config('GaussianLSSFusion')
     module = setup_model_module(cfg)
 
+    def assert_frozen_bn_in_eval(when):
+        for name in cfg.freeze:
+            for submodule in getattr(module.backbone, name).modules():
+                if isinstance(submodule, torch.nn.modules.batchnorm._BatchNorm):
+                    assert not submodule.training, (
+                        f'{when}: frozen {name} has a BatchNorm in training mode; '
+                        f'running stats will drift')
+
     module.train()                      # what Lightning does each epoch
     module.on_train_epoch_start()       # what we do about it
+    assert_frozen_bn_in_eval('epoch start')
 
-    for name in cfg.freeze:
-        for submodule in getattr(module.backbone, name).modules():
-            if isinstance(submodule, torch.nn.modules.batchnorm._BatchNorm):
-                assert not submodule.training, \
-                    f'frozen {name} has a BatchNorm still in training mode; running stats will drift'
+    # The path this test used to miss. Lightning calls .train() again after
+    # *every* validation loop, and on_train_epoch_start does not fire again
+    # until the next epoch -- so with val_check_interval < 1.0 the frozen path
+    # was in train mode for most of training, and 172 BatchNorm buffers drifted
+    # in each of the four full-scale runs before this was caught. Asserting the
+    # epoch-start sequence alone is what let that through.
+    module.eval()                       # lightning, entering validation
+    module.train()                      # lightning, leaving it -- no hook after
+    assert_frozen_bn_in_eval('after a mid-epoch validation')
 
     assert module.backbone.radar_encoder.training, \
         'the radar encoder must stay in training mode -- its BatchNorm has to learn'
