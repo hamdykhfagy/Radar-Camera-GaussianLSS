@@ -591,6 +591,50 @@ trained on 320, so corrupting it costs more.
   measured. `eval_conditions.sh` now records the split set in its log header so
   the mistake is visible rather than silent.
 
+## Efficiency: what the radar branch costs (W7)
+
+D3's secondary numbers. Both arms in one process, interleaved, batch 1, fp32,
+200 timed iterations each over 100 real `val` samples, on one RTX 5070.
+**Ratios only** — absolute FPS here is not comparable to the paper's Table 3
+(different GPU, unstated in the paper).
+
+| | camera (R11) | fusion (R12) | delta |
+|---|---|---|---|
+| latency p50 | 22.39 ms | 24.02 ms | **+1.62 ms (+7.3%)** |
+| latency p99 | 23.22 ms | 24.94 ms | +1.72 ms (+7.4%) |
+| peak memory | 360.6 MiB | 361.6 MiB | +1.0 MiB (+0.3%) |
+| parameters | 8.32 M | 8.47 M | +1.8% |
+| conv+linear | 68.31 GMAC | 74.21 GMAC | +8.6% |
+
+Four runs span +7.3% to +8.1% on p50; report ~+8%. Per-stage p50 on the fusion
+arm: backbone 12.78, neck 2.53, decoder 2.00, head 1.76, gs_render 0.82,
+radar_encoder 0.51, gate 0.50, fusion 0.13, unhooked tensor ops 2.97.
+
+**Cross-check:** the paper reports 0.36 GiB for the camera-only model; we measure
+0.352 GiB independently. The memory advantage that motivated building on
+GaussianLSS survives fusion (+1 MiB).
+
+Radar preprocessing per keyframe, CPU, single-threaded: 8.97 ms p50 with the
+`.pcd` files in RAM (95% of it accumulation), 2.12 ms for the incremental
+one-sweep path a deployment would run, 0.67 ms from the W2 cache. A first touch
+off this machine's external sweeps drive costs 205 ms p50 / 744 ms p99 — that is
+storage, not method, and belongs nowhere near the efficiency claim.
+
+End-to-end: **+8%** GPU-only, **+10%** with a rolling sweep buffer, **+17%** if
+CPU and GPU never overlap. See `DECISIONS.md` for which to lead with.
+
+```bash
+cd GaussianLSS
+python scripts/bench_latency.py +experiment=GaussianLSSFusion \
+    +ckpt=logs/GaussianLSS/2026_0815_075800/checkpoints/last.ckpt \
+    +ckpt_camera=logs/GaussianLSS/2026_0815_063900/checkpoints/last.ckpt
+```
+
+| # | Date | Commit | Artifact | Notes |
+|---|------|--------|----------|-------|
+| B1 | 2026-08-15 | `86da0f6` | `bench_latency_20260815_1751.json` | the row above |
+| B2 | 2026-08-15 | `23730bb` | `bench_latency_20260815_1723.json` | cold-disk preprocessing only; pre-commit script version, see `DECISIONS.md` |
+
 ## Run provenance
 
 | # | Date | Commit | Checkpoint | Seed | Threshold | Raw log |

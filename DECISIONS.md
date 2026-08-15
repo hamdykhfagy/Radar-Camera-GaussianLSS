@@ -866,13 +866,19 @@ cancel. Both inherit the released checkpoint's provenance on trust.
 ### Consequence for the efficiency claim
 
 Measured convolutional cost: radar_encoder 4.49 + fusion 1.31 + gate 0.09 =
-**5.90 GMAC, ~19% on top of the camera-only path** (decoder 19.01, backbone 11.82).
-The planned "+146K params = +1.8% overhead" line is therefore misleading -- the
-radar branch runs three convs at full 200x200 BEV resolution, and dense
+**5.90 GMAC**. The planned "+146K params = +1.8% overhead" line is misleading --
+the radar branch runs three convs at full 200x200 BEV resolution, and dense
 convolution does not exploit the grid being 98.8% empty. W7 must report measured
-latency, and the report should say ~19% compute rather than ~2% parameters. If a
-lower number is wanted, encoding radar at 100x100 and upsampling before fusion
-would cut the encoder ~4x on an input that is almost all zeros.
+latency rather than a parameter count. If a lower number is wanted, encoding
+radar at 100x100 and upsampling before fusion would cut the encoder ~4x on an
+input that is almost all zeros.
+
+> **Corrected in W7.** This section first read "~19% on top of the camera-only
+> path", dividing 5.90 by decoder 19.01 + backbone 11.82 = 30.83 and silently
+> omitting neck 19.76 and head 17.72 -- more than half the camera path. Against
+> the full 68.31 GMAC the radar branch is **+8.6%**, and measured latency is
+> **+7.3 to +8.1%**. The 19% overstated our own cost by a factor of two; the
+> report must not use it.
 
 ### D5 validated (W5 exit)
 
@@ -927,3 +933,143 @@ Two consequences. Future full-scale runs can use 7,000-14,000 steps rather than
 flat noisy bands -- honest central values are ~40.67 and ~45.6, giving a delta of
 +4.9 to +5.2 however the checkpoint is selected, so the headline does not depend
 on the selection rule.
+
+## 2026-08-15 — The efficiency measurement (W7)
+
+The plan promotes this from a footnote to a first-class deliverable, and it
+earns the promotion: every number the project had been quoting about its own
+cost was wrong. Parameters said +1.8%, the W6 arithmetic said +19%, and the
+measurement says **+7.3 to +8.1%** across four runs.
+
+| | camera (R11) | fusion (R12) | delta |
+|---|---|---|---|
+| latency p50 | 22.39 ms | 24.02 ms | **+1.62 ms (+7.3%)** |
+| latency p99 | 23.22 ms | 24.94 ms | +1.72 ms (+7.4%) |
+| peak memory | 360.6 MiB | 361.6 MiB | +1.0 MiB (+0.3%) |
+| parameters | 8.32 M | 8.47 M | +1.8% |
+| conv+linear | 68.31 GMAC | 74.21 GMAC | +8.6% |
+
+`scripts/bench_latency.py`, artifact `results/bench_latency_20260815_1751.json`.
+
+### Decisions
+
+| Decision | Why | Rejected |
+|---|---|---|
+| Both arms in one process, interleaved A/B/A/B | Thermal drift and clock behaviour then hit both equally. A single A-then-B ordering hands the second arm a hotter GPU, worth 1-2% -- and the second arm is the one we want to look expensive | Two separate runs, differenced afterwards |
+| Time real val samples, not random tensors | `gs_render`'s cost tracks how many Gaussians survive the opacity filter, which varies by scene (3583 at night, 4536 in rain). Noise input would misreport the one stage whose cost actually moves | Synthetic tensors of the right shape |
+| Report P50 and P99, never a mean | The tail is what a deployment budgets for, and a mean hides it | Mean FPS, the field's habit |
+| Report deltas and ratios only; no absolute FPS against the paper | Different GPU. Our 45.6 FPS vs the paper's 67.9 is hardware, not a reproduction failure -- putting them side by side would invent a regression | Quoting our FPS next to Table 3's |
+| Measure peak memory in its own pass, one model on the GPU at a time | Both models resident during the timed loop puts ~33 MB of the other arm's weights in each arm's peak. The first attempt returned 393.8 MB for both -- equal and meaningless | Reading peak memory from the timed loop |
+| Per-stage timing by CUDA events on forward hooks | Reads back after one synchronize per iteration, so instrumentation never serialises the stream mid-forward | `time.time()` around stages, which measures launch time, not GPU time |
+
+### MACs mispredict latency, badly
+
+The aggregate agrees (+8.6% MACs vs +7.4% measured) but the per-stage numbers do
+not, and the disagreement is the interesting part:
+
+| stage | GMAC | p50 | note |
+|---|---|---|---|
+| backbone | 11.83 | 12.78 ms | 17% of the MACs, 53% of the time |
+| decoder | 19.01 | 2.00 ms | most arithmetic in the model, 8% of the time |
+| radar_encoder | 4.49 | 0.51 ms | |
+| gate | 0.09 | 0.50 ms | **1.6% of the branch's MACs, 44% of its time** |
+
+The gate is one 3x3 conv producing a single channel, but it streams a
+256x200x200 input to do it: bandwidth-bound, not compute-bound. Anyone costing
+this architecture on paper would have priced the gate at nothing. This is the
+argument for the whole exercise, and it belongs in the report.
+
+### What the radar branch costs, decomposed
+
+Radar modules 1.15 ms + concat/gate-multiply/residual 0.31 ms (plain tensor ops,
+so no module and no hook) = 1.46 ms, against an arm-level delta of 1.62 ms. The
+gap is the difference between a p50 of sums and a sum of p50s. **The arm-level
+delta is the number to report** -- it is the only one that requires no
+attribution assumptions.
+
+The branch's cost is also *constant in the radar return count*: it is a dense
+convolution over a grid that is 98.8% empty either way. A scene with three
+returns costs exactly what a scene with three hundred costs.
+
+### Cross-check against the paper
+
+Table 3 reports 0.36 GiB for the camera-only model. We measure **360.6 MiB =
+0.352 GiB** at batch 1 from an independent harness. That agreement is the only
+external validation available for this tooling, and it lands. The FPS column does
+not agree (45.6 vs 67.9) and should not be expected to: the paper names 2x RTX
+4090 for training and no GPU at all for Table 3, and a 4090 is roughly 2x an RTX
+5070 in fp32.
+
+**The memory position survives fusion**: +1 MiB. GaussianLSS was chosen over
+projection-based methods substantially for the 0.36 GiB figure (PointBEV: 1.26),
+and the radar branch leaves that intact.
+
+### Radar preprocessing, finally on the clock
+
+Never measured before W7 -- the W2 cache made it free at training time, which is
+exactly what hid it.
+
+| path | p50 | p99 |
+|---|---|---|
+| 5-sweep accumulation, first touch off the external drive | 205 ms | 744 ms |
+| 5-sweep accumulation, files in RAM | 8.97 ms | 11.58 ms |
+| incremental, 1 sweep (deployment-shaped) | 2.12 ms | 2.63 ms |
+| from the W2 cache | 0.67 ms | 0.92 ms |
+
+The 205 ms is **I/O on this machine's external drive**, not arithmetic: the same
+work takes 8.97 ms once the `.pcd` files are in the page cache. It is not a cost
+of radar fusion and must not appear in the efficiency table. It does retroactively
+justify the W2 cache -- 0.67 ms against 205 ms is 300x.
+
+Within the warm number, accumulation is 95% (8.51 of 8.97 ms); rasterize plus
+normalize is 0.44 ms. Accumulation is unoptimised devkit Python: 25 file opens,
+per-sweep record lookups, `Quaternion` maths. None of that exists on a vehicle,
+where sweeps arrive one per radar cycle into a rolling buffer and the pose comes
+from the ego state estimator.
+
+### The three regimes, and which one the report leads with
+
+| assumption | per frame | vs camera-only |
+|---|---|---|
+| serial -- CPU then GPU, nothing overlaps | 24.02 + 2.12 ms | +17% |
+| rolling buffer -- sweeps transformed on arrival, only rasterization at frame time | 24.02 + 0.44 ms | +10% |
+| pipelined throughput -- frame N+1's preprocessing overlaps frame N's forward | 24.02 ms | +8% |
+
+Lead with **+8% as the measured GPU cost**, state **+10% as the realistic
+deployed cost**, and keep **+17% as a floor-of-effort bound**. Which one applies
+is an implementation choice, not a property of the method, and saying so is more
+defensible than quoting whichever flatters the result.
+
+### The frontier claim, now that it can be priced
+
+The paper prices its own two routes to more accuracy:
+
+- resolution 224x480 -> 448x800: **+2.6 IoU** (38.0 -> 40.6) for **3.3x** the backbone pixels;
+- projection-based (PointBEV): **+0.7 IoU** (38.0 -> 38.7) for **2.1x** the latency and **3.5x** the memory.
+
+Ours: **+5.21 IoU for ~8% latency and +0.3% memory**, within our own protocol.
+Both of the paper's routes cost multiples; this one costs single-digit percent.
+
+Two constraints hold, both from W6 and neither negotiable: +5.21 is R12 over R11
+on our protocol and **does not get added to the paper's 38.0**; and it is measured
+after Stage-1 adaptation on both arms, so it describes what radar adds to this
+architecture under our schedule.
+
+### Known weaknesses
+
+fp32 only -- the paper's FPS may be AMP, and a half-precision row would be the
+more deployment-realistic comparison. Batch 1 and one GPU. Timed on the `val`
+split only, so the claim that the camera path is cheaper at night (fewer
+Gaussians) while the radar branch is flat is argued, not measured. The cold-disk
+artifact `bench_latency_20260815_1723.json` carries a pre-commit SHA: it came
+from an intermediate version of the script, and a genuine first-touch read cannot
+be repeated while the page cache holds those sweeps.
+
+### W7 status, from the project plan
+
+The plan's exit criterion is "final numbers are frozen, including the latency
+delta". The latency delta is done. Not done: the 3-seed finals, the checkpoint
+fix they depend on (`ModelCheckpoint(filename='last', monitor='val/metrics/mIoU')`
+saves the *best* model under a name that says otherwise, so no run in this repo
+has ever written its final weights), and the range-stratified IoU that D3
+promised in W1 and that nothing in `metrics.py` computes.
