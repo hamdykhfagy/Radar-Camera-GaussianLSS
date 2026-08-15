@@ -29,6 +29,33 @@ night scenes, and both training stages.
 The fusion model also beats the authors' released camera checkpoint by **+4.58**
 on the same splits, so the result does not rest on a weak control.
 
+### What that looks like
+
+![Radar, ground truth, and both arms on scene-1072](results/figures/night_scene-1072.gif)
+
+One night scene, all 40 keyframes, left to right: the front camera, the radar
+returns (five sweeps accumulated and rasterized onto the model's BEV grid), the
+ground truth, and the two models. Both arms run on the same batch — the
+camera-only model never reads the radar tensor — so every difference between the
+last two panels is the radar branch.
+
+The recurring pattern is vehicles off to the side of the ego lane: the camera-only
+model holds the ones directly ahead and drops the ones at the edges, and fusion
+recovers several of them. Neither recovers everything in the ground truth, which
+is the honest state of a 40.7 → 46.0 IoU result rather than a solved task.
+
+**The radar panel is not a clean set of vehicle markers**, and that is the point.
+About 1% of the grid is occupied on a typical keyframe, and the returns come off
+guardrails, parked cars, vegetation and road furniture as well as the vehicles
+being segmented. The model has to learn what to do with that — which is also why
+feeding it another scene's radar drops it *below* camera-only rather than merely
+cancelling the gain ([below](#is-the-gain-radar-or-just-more-parameters)).
+
+<sub>⚠️ The prediction panels threshold at a fixed sigmoid > 0.4, while the
+reported IoU takes the best of {0.40, 0.45, 0.50} — 0.45 for these checkpoints.
+The radar panel shows occupancy only; the encoder also sees RCS and sweep
+time-lag.</sub>
+
 ## Accuracy at near-constant compute
 
 Radar is the cheapest route to accuracy on this architecture. The paper prices
@@ -124,33 +151,6 @@ budget that could not have tuned attention.
 
 Training is staged: the camera path (backbone, neck, decoder) is frozen and only
 the radar branch and head train — 591K of 8.47M parameters.
-
-## Qualitative: one night scene, evidence to prediction
-
-![Radar, ground truth, and both arms on scene-1072](results/figures/night_scene-1072.gif)
-
-`scene-1072`, all 40 keyframes, left to right: what the front camera sees, what
-radar returns (the occupancy channel of the accumulated 5-sweep grid), the ground
-truth, and the two models. Both arms run on the same batch — the camera-only model
-never reads the radar tensor — so every difference between the last two panels is
-the radar branch.
-
-The recurring pattern is vehicles off to the side of the ego lane: the camera-only
-model holds the ones directly ahead and drops the ones at the edges, and the fusion
-model recovers several of them. Neither recovers everything in the ground truth,
-which is the honest state of a 40.7 → 46.0 IoU result rather than a solved task.
-
-**The radar panel is not a clean set of vehicle markers**, and that is the point.
-About 1% of the grid is occupied on a typical keyframe, and the returns come off
-guardrails, parked cars, vegetation and road furniture as well as the vehicles
-that are being segmented. The model has to learn what to do with that, which is
-also why feeding it another scene's radar — same statistics, wrong scene — drops
-it *below* camera-only rather than merely cancelling the gain.
-
-⚠️ Two caveats on the picture. The prediction panels threshold at a fixed sigmoid
-> 0.4, while the reported IoU takes the best of {0.40, 0.45, 0.50} — 0.45 for
-these checkpoints. And the radar panel shows occupancy only; the encoder also
-sees RCS and sweep time-lag.
 
 ## Ablations
 
