@@ -1,0 +1,183 @@
+{
+  "meta": {
+    "gpu": "NVIDIA GeForce RTX 5070, 595.84",
+    "torch": "2.12.0+cu132",
+    "cuda": "13.2",
+    "python": "3.11.15",
+    "precision": "fp32 (matmul: high)",
+    "cudnn_benchmark": true,
+    "batch_size": 1,
+    "split": "val",
+    "samples": 100,
+    "iters_per_arm": 200,
+    "code": "9c470a3",
+    "checkpoints": {
+      "camera": "/home/hamdy/Radar-Camera-GaussianLSS/GaussianLSS/logs/GaussianLSS/2026_0815_063900/checkpoints/last.ckpt",
+      "fusion": "/home/hamdy/Radar-Camera-GaussianLSS/GaussianLSS/logs/GaussianLSS/2026_0815_075800/checkpoints/last.ckpt"
+    }
+  },
+  "params": {
+    "camera": 8319957,
+    "fusion": 8467990,
+    "radar_branch": 148033,
+    "radar_share_pct": 1.75
+  },
+  "macs_g": {
+    "camera": {
+      "neck": 19.759,
+      "decoder": 19.013,
+      "head": 17.715,
+      "backbone": 11.825
+    },
+    "fusion": {
+      "neck": 19.759,
+      "decoder": 19.013,
+      "head": 17.715,
+      "backbone": 11.825,
+      "radar_encoder": 4.493,
+      "fusion": 1.311,
+      "gate": 0.092
+    }
+  },
+  "latency_ms": {
+    "camera": {
+      "p50": 21.734,
+      "p99": 22.515,
+      "mean": 21.793,
+      "n": 200
+    },
+    "fusion": {
+      "p50": 23.492,
+      "p99": 24.275,
+      "mean": 23.528,
+      "n": 200
+    }
+  },
+  "stage_ms": {
+    "camera": {
+      "backbone": {
+        "p50": 12.585,
+        "p99": 13.146,
+        "mean": 12.563,
+        "n": 200
+      },
+      "neck": {
+        "p50": 2.376,
+        "p99": 2.945,
+        "mean": 2.46,
+        "n": 200
+      },
+      "gs_render": {
+        "p50": 0.706,
+        "p99": 1.217,
+        "mean": 0.762,
+        "n": 200
+      },
+      "decoder": {
+        "p50": 1.743,
+        "p99": 2.008,
+        "mean": 1.784,
+        "n": 200
+      },
+      "head": {
+        "p50": 1.626,
+        "p99": 1.967,
+        "mean": 1.61,
+        "n": 200
+      }
+    },
+    "fusion": {
+      "backbone": {
+        "p50": 12.66,
+        "p99": 13.172,
+        "mean": 12.632,
+        "n": 200
+      },
+      "neck": {
+        "p50": 2.394,
+        "p99": 2.744,
+        "mean": 2.448,
+        "n": 200
+      },
+      "gs_render": {
+        "p50": 0.751,
+        "p99": 1.341,
+        "mean": 0.791,
+        "n": 200
+      },
+      "decoder": {
+        "p50": 1.892,
+        "p99": 2.25,
+        "mean": 1.883,
+        "n": 200
+      },
+      "head": {
+        "p50": 1.677,
+        "p99": 1.996,
+        "mean": 1.712,
+        "n": 200
+      },
+      "radar_encoder": {
+        "p50": 0.507,
+        "p99": 0.731,
+        "mean": 0.534,
+        "n": 200
+      },
+      "fusion": {
+        "p50": 0.134,
+        "p99": 0.136,
+        "mean": 0.134,
+        "n": 200
+      },
+      "gate": {
+        "p50": 0.501,
+        "p99": 0.513,
+        "mean": 0.501,
+        "n": 200
+      }
+    }
+  },
+  "unattributed_p50_ms": {
+    "camera": 2.698,
+    "fusion": 2.976
+  },
+  "peak_memory_mb": {
+    "camera": 360.6,
+    "fusion": 361.6
+  },
+  "preprocess_ms": {
+    "cached": {
+      "p50": 1.003,
+      "p99": 1.229,
+      "mean": 0.984,
+      "n": 50
+    },
+    "online_total": {
+      "p50": 205.475,
+      "p99": 743.779,
+      "mean": 228.765,
+      "n": 50
+    },
+    "accumulate": {
+      "p50": 204.797,
+      "p99": 743.151,
+      "mean": 228.128,
+      "n": 50
+    }
+  },
+  "radar_cost_ms": {
+    "modules_p50": 1.142,
+    "glue_p50": 0.278,
+    "arm_delta_p50": 1.758
+  },
+  "deltas": {
+    "latency_p50_ms": 1.758,
+    "latency_p50_pct": 8.1,
+    "latency_p99_ms": 1.76,
+    "latency_p99_pct": 7.8,
+    "macs_pct": 8.6,
+    "params_pct": 1.8,
+    "peak_memory_pct": 0.3,
+    "preprocess_p50_share_of_camera_pct": 945.4
+  }
+}
