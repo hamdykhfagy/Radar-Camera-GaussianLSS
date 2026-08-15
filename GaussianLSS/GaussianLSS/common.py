@@ -103,7 +103,11 @@ def init_from_checkpoint(backbone, checkpoint_path, device=torch.device('cpu')):
 
     missing, unexpected = backbone.load_state_dict(state_dict, strict=False)
 
-    allowed = ('radar_encoder.', 'fusion.')
+    # 'gate.' joins the list for the W4 gated-fusion row: like radar_encoder and
+    # fusion it is absent from every camera-only checkpoint by construction, so
+    # it is a legitimate missing key rather than a mismatch. Keep this list
+    # minimal -- it is what stops a prefix rename from silently loading nothing.
+    allowed = ('radar_encoder.', 'fusion.', 'gate.')
     unexpected = [k for k in unexpected if not k.startswith(allowed)]
     bad_missing = [k for k in missing if not k.startswith(allowed)]
     if unexpected or bad_missing:

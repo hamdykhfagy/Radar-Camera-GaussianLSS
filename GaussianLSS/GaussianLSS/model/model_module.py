@@ -47,6 +47,13 @@ class ModelModule(pl.LightningModule):
 
             if 'num_gaussians' in pred:
                 self.log(f'{prefix}/num_gaussians', pred['num_gaussians'], on_step=on_step, on_epoch=True, logger=True)
+
+            # Follows num_gaussians: the model reports it, this logs it. Read
+            # per condition split at eval, it answers whether the gate opens
+            # wider at night -- i.e. whether the model learned *when* to trust
+            # radar, not merely that it does. Absent unless gated_fusion=true.
+            if 'gate_mean' in pred:
+                self.log(f'{prefix}/gate_mean', pred['gate_mean'], on_step=on_step, on_epoch=True, logger=True)
             
         # Used for visualizations
         if return_output:
@@ -133,6 +140,11 @@ class ModelModule(pl.LightningModule):
             camera, radar = fusion.weight.chunk(2, dim=1)
             self.log('fusion/w_norm_camera', camera.norm(), on_epoch=True, logger=True)
             self.log('fusion/w_norm_radar', radar.norm(), on_epoch=True, logger=True)
+
+        gate = getattr(self.backbone, 'gate', None)
+        if gate is not None:
+            self.log('fusion/gate_w_norm', gate.weight.norm(), on_epoch=True, logger=True)
+            self.log('fusion/gate_bias', gate.bias.mean(), on_epoch=True, logger=True)
 
     def on_before_optimizer_step(self, optimizer):
         fusion = getattr(self.backbone, 'fusion', None)

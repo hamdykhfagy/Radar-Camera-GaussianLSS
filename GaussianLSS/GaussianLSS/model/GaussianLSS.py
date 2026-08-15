@@ -25,6 +25,7 @@ class GaussianLSS(nn.Module):
             head,
             neck,
             radar_encoder=None,
+            gated_fusion=False,
             decoder=nn.Identity(),
             error_tolerance=1.0,
             depth_num=64,
@@ -42,6 +43,7 @@ class GaussianLSS(nn.Module):
         self.head = head
         self.neck = neck
         self.radar_encoder = radar_encoder
+        self.gated_fusion = gated_fusion
         self.decoder = decoder
 
         self.depth_num = depth_num
@@ -53,10 +55,21 @@ class GaussianLSS(nn.Module):
         self.img_h = img_h
         self.img_w = img_w
 
+        # if radar_encoder is not None:
+        #     self.fusion = nn.Conv2d(embed_dims * 2, embed_dims, kernel_size=1, stride=1, padding=0)
+        #     nn.init.zeros_(self.fusion.weight)
+        #     nn.init.zeros_(self.fusion.bias)
+
         if radar_encoder is not None:
             self.fusion = nn.Conv2d(embed_dims * 2, embed_dims, kernel_size=1, stride=1, padding=0)
             nn.init.zeros_(self.fusion.weight)
             nn.init.zeros_(self.fusion.bias)
+            # W4 optional row: per-location gate on the residual. 3x3 so a gate
+            # decision can use its neighbourhood; sigmoid of one logit is the
+            # 2-way softmax over (camera, radar). Gating the residual rather
+            # than mixing the two sources keeps the zero-init identity exact.
+            self.gate = nn.Conv2d(embed_dims * 2, 1, kernel_size=3, padding=1) if gated_fusion else None
+
         
         bins = self.init_bin_centers()
         self.register_buffer('bins', bins, persistent=False)
@@ -109,12 +122,27 @@ class GaussianLSS(nn.Module):
         opacities = rearrange(opacities, '(b n) d h w -> b (n h w) d', b=b, n=n)
         
         x, num_gaussians = self.gs_render(features, means3D, cov3D, opacities)
+        # if self.radar_encoder is not None:
+        #     radar_features = self.radar_encoder(batch['radar'])
+        #     x = x + self.fusion(torch.cat((x, radar_features), dim=1))   # residual
+
+        gate_mean = None
         if self.radar_encoder is not None:
             radar_features = self.radar_encoder(batch['radar'])
-            x = x + self.fusion(torch.cat((x, radar_features), dim=1))   # residual
+            z = torch.cat((x, radar_features), dim=1)
+            update = self.fusion(z)
+            if self.gate is not None:
+                gate = torch.sigmoid(self.gate(z))
+                gate_mean = gate.mean().detach()
+                update = gate * update
+            x = x + update
 
         y = self.decoder(x)
         output = self.head(y)
+        # Reported like num_gaussians so ModelModule can log it; read per
+        # condition split it says whether the gate opens wider at night.
+        if gate_mean is not None:
+            output['gate_mean'] = gate_mean
         output['num_gaussians'] = num_gaussians
         return output
     

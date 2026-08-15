@@ -756,7 +756,59 @@ matched control, +4.25 at night. Config frozen as radar `channels: [0, 1, 4]`,
 
 Three W4 items were delivered rather than the two the plan budgeted: the capacity
 discriminator (which the plan listed as highest-value), the velocity ablation and
-the sweep ablation. The optional gated-fusion row is deliberately **not** taken —
-the plan gates it on everything else being green, which it is, but it competes
-with the trainval download for the remaining slack, and W5-6 is where all
-remaining project risk now sits.
+the sweep ablation. The optional gated-fusion row was initially **not** taken, on
+the grounds that it competes with the trainval download for the remaining slack.
+That call was reversed the same day and the row was run; it won, and the frozen
+config changed as a result. See the gated-fusion entry below. The reasoning above
+is left standing rather than edited away — the cost argument was sound, and what
+overrode it was a decision to spend the hour, not a flaw in the argument.
+
+---
+
+## 2026-08-15 — Gated fusion (W4 optional row), and the frozen config revised
+
+The plan's optional third row, taken after all: a per-location gate on the fusion
+residual, `x = x + sigmoid(gate(cat(x, r))) * fusion(cat(x, r))`, where `gate` is
+a 3x3 conv to one logit (2,305 parameters). It won on all four splits and the
+frozen config changed to match: **+2.55 overall and +5.01 at night** over the
+matched control, against plain concat's +1.94 / +4.25.
+
+### Decisions
+
+| Decision | Why | Rejected |
+|---|---|---|
+| Gate the **residual**, not the two sources | `x = w0*x + w1*fusion(z)` with softmax weights halves the camera features at initialisation, since the weights start at 0.5/0.5 — a shock to a frozen pretrained decoder, and it would confound "gating helps" with "the init got worse". Gating the residual keeps W3's zero-init identity exact for any gate value | The textbook two-source softmax mix, which is the form the plan's wording suggests |
+| One logit + sigmoid, called a 2-way softmax | The sigmoid of one logit is exactly the softmax weight over two logits, so this satisfies the plan's spec while keeping the identity property. Saying so explicitly matters — the code does not literally contain a `softmax` call | A literal 2-channel softmax, which needs a bias hack to approximate identity and still only approximates it |
+| Criterion fixed **before** the runs | The gate adds parameters, and W4 established a house standard for capacity questions. "Beat plain on overall and night with non-overlapping seed spreads" was written down first so a +0.2 could not be talked into a win afterwards | Deciding after seeing the numbers |
+| Discriminator re-run on the gated model | The gate sees `cat(camera, radar)` and could condition on the camera half alone, buying IoU through spatially adaptive scaling without using radar better. Same question as the capacity discriminator, same tool | Accepting the IoU gain at face value |
+| Frozen config becomes `gated_fusion: true` | It wins on every split, the gain is radar-dependent (below), and the cost is 2.3K parameters | Keeping plain concat for simplicity — defensible if the gain had been inside the noise, which it is not |
+| `'gate.'` added to the `init_from_checkpoint` whitelist | Like `radar_encoder.` and `fusion.`, the gate is absent from every camera-only checkpoint by construction, so it is a legitimate missing key. Without this every gated run dies at startup | Loosening the check to `strict=False` with no whitelist, which is what the assertion exists to prevent |
+
+### The gate is not a camera-side trick
+
+Shuffled radar hurts the gated model **more** than it hurt R3 — −4.83 vs −3.49
+overall, −8.67 vs −7.61 at night — and puts it below camera-only in 12 of 12
+seed x split comparisons. Gating increases dependence on radar rather than
+substituting for it. This is the result that makes the +0.61 reportable.
+
+### The gate learned a spatial prior, not per-sample trust
+
+The gate diagnostic was added to test whether the gate opens wider where cameras
+degrade. It does not, and the sharper finding is that it is barely input-adaptive
+at all: feeding the model **another scene's radar moves `gate_mean` by 0.0005**
+(0.5373 -> 0.5378 overall, 0.5271 -> 0.5274 at night). A gate doing per-sample
+sensor arbitration would close when the radar is wrong.
+
+So the mechanism is a learned **static spatial prior** — where in the BEV grid
+radar evidence is worth applying — not dynamic trust. The report must claim the
+former; the latter is the claim this architecture invites and the evidence does
+not support. Per-condition means (night 0.5392 vs day-clear 0.5486) do differ
+reproducibly across all three seeds, but by ~0.01 on a statistic that sits close
+to its 0.5 initialisation and is dominated by the ~99% of cells with no returns.
+Visualising the per-sample gate map is the check that would settle it.
+
+### Revised frozen config
+
+`gated_fusion: true`, radar `channels: [0, 1, 4]`, `nsweeps: 5`,
+`radar_encoder.inC: 3`, residual fusion with zero-init conv,
+`freeze: [backbone, neck, decoder]`, 2000 steps, `init_from` the camera baseline.

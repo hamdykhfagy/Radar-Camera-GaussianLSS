@@ -1,6 +1,13 @@
 defaults:
   - GaussianLSSModel
 
+# W4 frozen config: per-location gate on the fusion residual (3x3 conv -> sigmoid,
+# which is the 2-way softmax over the camera/radar logits). Worth +0.61 IoU over
+# plain concat with non-overlapping seed spreads on all four splits, and the gain
+# is radar-dependent (shuffled radar hurts the gated model more, not less).
+# Set false to reproduce R3-R8. See DECISIONS.md 2026-08-15.
+gated_fusion: true
+
 radar_encoder:
   _target_: GaussianLSS.model.radar_encoder.RadarEncoder
   inC: 3     # W4 frozen config: data.radar.channels = [count, rcs, lag]

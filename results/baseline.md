@@ -15,6 +15,8 @@ containing "rain" / "night", remainder is day-clear.
 | R4 | Camera-only control, head-only Stage 1 on mini, **3 seeds** | nuScenes trainval | `val_clean`, 146 scenes | 40.72 ±0.03 | 40.30 ±0.13 | 38.75 ±0.18 | 40.94 ±0.04 |
 | R3 | **Radar–camera fusion**, Stage 1 on mini, **3 seeds** | nuScenes trainval | `val_clean`, 146 scenes | **42.24 ±0.36** | **41.79 ±0.30** | **42.61 ±1.35** | **42.41 ±0.39** |
 | | **Δ (R3 − R4)** | | | **+1.52** | **+1.50** | **+3.86** | **+1.47** |
+| R9 | **Frozen config**: fusion + gate, 3 channels, 5 sweeps, **3 seeds** | nuScenes trainval | `val_clean`, 146 scenes | **43.27 ±0.15** | **42.42 ±0.17** | **43.76 ±0.31** | **43.53 ±0.15** |
+| | **Δ (R9 − R4)** | | | **+2.55** | **+2.12** | **+5.01** | **+2.59** |
 
 R3 and R4 are means over seeds 2025/2026/2027 (±  sample standard deviation),
 reported on `val_clean`, which removes the 4 scenes they saw during mini training
@@ -447,6 +449,79 @@ dependency on the non-keyframe sweeps archive, which is the component that goes
 missing after a reboot (see the operational note in `DECISIONS.md`). W5 must have
 it mounted before the full-scale cache build.
 
+## Gated fusion: the plan's optional row (W4)
+
+R9 replaces plain concat-and-add with a per-location gate on the fusion residual:
+
+```
+x = x + sigmoid(gate(cat(x, radar))) * fusion(cat(x, radar))
+```
+
+`gate` is a 3×3 conv to a single logit (2,305 parameters). The sigmoid of one
+logit *is* the 2-way softmax over the camera/radar logits the plan specifies —
+written this way so the zero-init identity survives: `fusion` is still zero at
+step 0, so the output equals the camera-only model exactly, for any gate value.
+Mixing the two sources directly (`w0*x + w1*fusion`) would halve the camera
+features at initialisation and hand the frozen decoder an input it was never
+trained on. Everything else is the frozen config: 5 sweeps, channels `[0, 1, 4]`,
+`freeze: [backbone, neck, decoder]`, 2000 steps, same three seeds.
+
+| Split | R4 control | R7 plain concat | R9 gated | Δ (R9 − R7) | R9 − control |
+|---|---|---|---|---|---|
+| overall | 40.72 ±0.03 | 42.66 ±0.11 | **43.27 ±0.15** | +0.61 ±0.10 | **+2.55** |
+| rain | 40.30 ±0.13 | 41.98 ±0.03 | **42.42 ±0.17** | +0.44 ±0.14 | **+2.12** |
+| night | 38.75 ±0.18 | 42.99 ±0.23 | **43.76 ±0.31** | +0.77 ±0.51 | **+5.01** |
+| day-clear | 40.94 ±0.04 | 42.87 ±0.12 | **43.53 ±0.15** | +0.66 ±0.09 | **+2.59** |
+
+**The criterion was set before the runs**: adopt only if gated beats plain on
+overall *and* night with non-overlapping seed distributions. It clears that on
+all four splits — the worst gated seed beats the best plain seed everywhere
+(43.14 > 42.77 overall, 43.50 > 43.26 night, 42.26 > 42.00 rain, 43.41 > 43.00
+day-clear).
+
+### The gate is not a camera-side trick
+
+2,305 new parameters and a spatially adaptive scaling of the residual could raise
+IoU without using radar any better — the gate sees `cat(camera, radar)` and could
+condition on the camera half alone. The W4 discriminator settles it. Shuffled
+radar, gated model, 3 seeds:
+
+| Split | R9 intact | R9 shuffled | vs control | damage | R3's damage, for scale |
+|---|---|---|---|---|---|
+| overall | 43.27 | 38.44 | −2.28 | −4.83 | −3.49 |
+| rain | 42.42 | 38.31 | −1.99 | −4.11 | −2.79 |
+| night | 43.76 | 35.09 | −3.65 | −8.67 | −7.61 |
+| day-clear | 43.53 | 38.75 | −2.19 | −4.78 | −3.48 |
+
+Shuffling hurts the gated model **more** than it hurt R3, and drops it below
+camera-only in 12 of 12 seed×split comparisons. Gating increases the model's
+dependence on radar rather than substituting for it.
+
+### The gate learned a spatial prior, not per-sample trust
+
+`val/gate_mean` was logged per condition split to test whether the gate opens
+wider where cameras degrade. It does not — and the honest reading is that the
+gate is not input-adaptive at all:
+
+| | rain | day-clear | overall | night |
+|---|---|---|---|---|
+| gate_mean | 0.5517 ±0.0224 | 0.5486 ±0.0230 | 0.5485 ±0.0229 | 0.5392 ±0.0232 |
+
+Night is *lower* than day-clear, reproducibly (−0.0103 / −0.0089 / −0.0090 across
+the three seeds) but by a hair. The decisive observation is that feeding the model
+**another scene's radar barely moves the gate at all**: 0.5373 → 0.5378 overall,
+0.5271 → 0.5274 at night. A gate implementing per-sample sensor arbitration would
+close when the radar is wrong. This one does not.
+
+So the mechanism is a **static spatial prior** — a learned map of where in the BEV
+grid radar evidence is worth applying — not dynamic trust. That is a weaker claim
+than "the model learned when to trust radar" and it is the one the evidence
+supports. Two caveats on the statistic itself: a global spatial mean is dominated
+by the ~99% of cells with no returns, and the values sit close to the 0.5
+initialisation throughout, so the gate's behaviour *where returns exist* is not
+resolved by this number. Visualising the gate map per sample would settle it and
+is the obvious next check if this reaches the report.
+
 ## Run provenance
 
 | # | Date | Commit | Checkpoint | Seed | Threshold | Raw log |
@@ -467,11 +542,17 @@ it mounted before the full-scale cache build.
 | R5c | 2026-08-14 | `bd212af` (W4 ablation wiring) | R3c's checkpoint (`..._193747`), `ablate=shuffle` | 2027 | 0.45 | `eval_conditions_20260814_1837_data_radar_ablate_shuffle.log` |
 | R6c | 2026-08-14 | `bd212af` (W4 ablation wiring) | R3c's checkpoint (`..._193747`), `ablate=zero` | 2027 | 0.40 | `eval_conditions_20260814_1843_data_radar_ablate_zero.log` |
 | R7 | 2026-08-15 | `d308de0` + channel-selection wiring | `logs/GaussianLSS/2026_0815_012539/checkpoints/last.ckpt` | 2025 | 0.45 | `eval_conditions_20260815_0132_data_radar_channels_0_1_4_model_radar_encoder_inC_3.log` |
-| R7b | 2026-08-15 | `d308de0` + channel-selection wiring | `logs/GaussianLSS/2026_0815_013911/checkpoints/last.ckpt` | 2026 | 0.45 | `eval_conditions_20260815_0146_..._inC_3.log` |
-| R7c | 2026-08-15 | `d308de0` + channel-selection wiring | `logs/GaussianLSS/2026_0815_015248/checkpoints/last.ckpt` | 2027 | 0.45 | `eval_conditions_20260815_0159_..._inC_3.log` |
-| R8 | 2026-08-15 | `d308de0` + channel/cache wiring | `logs/GaussianLSS/2026_0815_025050/checkpoints/last.ckpt` | 2025 | 0.45 | `eval_conditions_20260815_0257_..._nsweeps_1_..._labels_radar_ns1.log` |
-| R8b | 2026-08-15 | `d308de0` + channel/cache wiring | `logs/GaussianLSS/2026_0815_030341/checkpoints/last.ckpt` | 2026 | 0.45 | `eval_conditions_20260815_0310_..._nsweeps_1_..._labels_radar_ns1.log` |
-| R8c | 2026-08-15 | `d308de0` + channel/cache wiring | `logs/GaussianLSS/2026_0815_031629/checkpoints/last.ckpt` | 2027 | 0.45 | `eval_conditions_20260815_0323_..._nsweeps_1_..._labels_radar_ns1.log` |
+| R7b | 2026-08-15 | `d308de0` + channel-selection wiring | `logs/GaussianLSS/2026_0815_013911/checkpoints/last.ckpt` | 2026 | 0.45 | `eval_conditions_20260815_0146_data_radar_channels_0_1_4_model_radar_encoder_inC_3.log` |
+| R7c | 2026-08-15 | `d308de0` + channel-selection wiring | `logs/GaussianLSS/2026_0815_015248/checkpoints/last.ckpt` | 2027 | 0.45 | `eval_conditions_20260815_0159_data_radar_channels_0_1_4_model_radar_encoder_inC_3.log` |
+| R8 | 2026-08-15 | `d308de0` + channel/cache wiring | `logs/GaussianLSS/2026_0815_025050/checkpoints/last.ckpt` | 2025 | 0.45 | `eval_conditions_20260815_0257_data_radar_nsweeps_1_data_radar_cache_dir_home_hamdy_Radar_Camera_GaussianLSS_GaussianLSS_data_nuscenes_labels_radar_ns1.log` |
+| R8b | 2026-08-15 | `d308de0` + channel/cache wiring | `logs/GaussianLSS/2026_0815_030341/checkpoints/last.ckpt` | 2026 | 0.45 | `eval_conditions_20260815_0310_data_radar_nsweeps_1_data_radar_cache_dir_home_hamdy_Radar_Camera_GaussianLSS_GaussianLSS_data_nuscenes_labels_radar_ns1.log` |
+| R8c | 2026-08-15 | `d308de0` + channel/cache wiring | **TBD** — checkpoint deleted, retrain at seed 2027 | 2027 | 0.45 | `eval_conditions_20260815_0323_data_radar_nsweeps_1_data_radar_cache_dir_home_hamdy_Radar_Camera_GaussianLSS_GaussianLSS_data_nuscenes_labels_radar_ns1.log` |
+| R9 | 2026-08-15 | `d308de0` + gated-fusion wiring | `logs/GaussianLSS/2026_0815_041241/checkpoints/last.ckpt` | 2025 | 0.45 | `eval_conditions_20260815_0419_model_gated_fusion_true.log` |
+| R9b | 2026-08-15 | `d308de0` + gated-fusion wiring | `logs/GaussianLSS/2026_0815_042539/checkpoints/last.ckpt` | 2026 | 0.45 | `eval_conditions_20260815_0432_model_gated_fusion_true.log` |
+| R9c | 2026-08-15 | `d308de0` + gated-fusion wiring | `logs/GaussianLSS/2026_0815_043836/checkpoints/last.ckpt` | 2027 | 0.45 | `eval_conditions_20260815_0445_model_gated_fusion_true.log` |
+| R10 | 2026-08-15 | `d308de0` + gated-fusion wiring | R9's checkpoint (`..._041241`), `ablate=shuffle` | 2025 | 0.40 | `eval_conditions_20260815_0453_model_gated_fusion_true_data_radar_ablate_shuffle.log` |
+| R10b | 2026-08-15 | `d308de0` + gated-fusion wiring | R9b's checkpoint (`..._042539`), `ablate=shuffle` | 2026 | 0.40 | `eval_conditions_20260815_0500_model_gated_fusion_true_data_radar_ablate_shuffle.log` |
+| R10c | 2026-08-15 | `d308de0` + gated-fusion wiring | R9c's checkpoint (`..._043836`), `ablate=shuffle` | 2027 | 0.40 | `eval_conditions_20260815_0506_model_gated_fusion_true_data_radar_ablate_shuffle.log` |
 
 R5/R6 and their replicates train nothing: they re-evaluate R3's three existing
 checkpoints with the radar input ablated, so their "checkpoint" column points at
@@ -574,7 +655,11 @@ SPLITS="val_rain_clean val_night_clean val_day_clear_clean val_clean" \
 # so they need the pre-freeze input restored explicitly:
 SPLITS="val_rain_clean val_night_clean val_day_clear_clean val_clean" \
   scripts/eval_conditions.sh <ckpt> GaussianLSSFusion \
-    data.radar.channels='[0,1,2,3,4]' model.radar_encoder.inC=5
+    data.radar.channels='[0,1,2,3,4]' model.radar_encoder.inC=5 \
+    model.gated_fusion=false
+
+# R7/R8 are 3-channel but ungated, so they need only:
+#   model.gated_fusion=false          (plus the nsweeps/cache_dir pair for R8)
 ```
 
 Reproducing R3 (fusion) and R4 (control) — the two differ only in the experiment,
