@@ -60,15 +60,35 @@ def main(cfg):
                                     id=cfg.experiment.uuid,
                                     # resume="never",
                                     )
+    # Two checkpoints, honestly named (W7).
+    #
+    # Until now this was a single callback writing `last.ckpt` while monitoring
+    # val/metrics/mIoU -- so the file every doc, repro command and provenance row
+    # calls "last" was in fact the *best* one, and no run in this repo has ever
+    # saved the weights training actually ended with. Worse, it is selected on
+    # val/metrics/mIoU, which is also the reporting split: R11 and R12 peaked at
+    # different steps (14,065 and 21,098 of 28,000), so that selection advantage
+    # does not cancel in the delta.
+    #
+    # `best.ckpt` keeps the old behaviour for continuity with R1-R13.
+    # `final.ckpt` is the end-of-training state, chosen by no metric at all, and
+    # is what the seed table should report -- the convergence curves are flat
+    # enough (0.18 IoU of spread on the control) that it costs ~0.3 IoU and
+    # removes the objection entirely.
+    best_ckpt = ModelCheckpoint(
+        save_weights_only=True,
+        filename='best',
+        monitor='val/metrics/mIoU',
+        mode='max',
+    )
+    final_ckpt = ModelCheckpoint(save_weights_only=True, save_top_k=0, save_last=True)
+    final_ckpt.CHECKPOINT_NAME_LAST = 'final'
+
     callbacks = [
         ModelSummary(max_depth=2),
         LearningRateMonitor(logging_interval='epoch'),
-        ModelCheckpoint(
-            save_weights_only=True,
-            filename='last',
-            monitor ='val/metrics/mIoU',
-            mode='max',
-        ),
+        best_ckpt,
+        final_ckpt,
 
         VisualizationCallback(viz_fn, cfg.experiment.log_image_interval)
     ]

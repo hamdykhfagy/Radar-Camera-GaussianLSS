@@ -757,6 +757,15 @@ conda env `vision` (pinned in `env/environment.yml`).
 
 ## Reproducing a row
 
+**Checkpoint names changed in W7.** R1–R13 were produced by a single callback
+writing `last.ckpt` while monitoring `val/metrics/mIoU` — so every historical
+file named `last.ckpt` is the *best-on-`val`* checkpoint, not the final one, and
+the final weights of those runs were never written to disk. Those files keep
+their name and their meaning; the commands below are unchanged. Runs from
+2026-08-15 (W7) onward write two files instead: `best.ckpt` under the same
+selection rule, and `final.ckpt`, the end-of-training state selected by no
+metric. Rows reported from `final.ckpt` say so.
+
 ```bash
 conda activate vision
 cd GaussianLSS
