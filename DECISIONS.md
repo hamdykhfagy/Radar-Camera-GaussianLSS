@@ -650,3 +650,113 @@ interesting finding of the two.
 This is a discriminator, not one of the two W4 ablations the plan budgets
 (sweeps 1 vs 5–7; velocity channels on/off). Those are still open, and both
 require retraining.
+
+---
+
+## 2026-08-15 — Velocity channels, and the frozen config (W4)
+
+The radar grid carries `[0] count, [1] RCS, [2] vx_comp, [3] vy_comp, [4] lag`.
+R7 retrains the R3 recipe on `[0, 1, 4]` at the same three seeds. Result in
+`results/baseline.md`: the fusion gain is entirely intact without velocity
+(+1.94 over control on 3 channels, against +1.52 on 5), and the seed spread
+collapses — ±0.23 vs ±1.35 at night.
+
+### Decisions
+
+| Decision | Why | Rejected |
+|---|---|---|
+| **Drop** the velocity channels (`inC: 3`), do not zero them | A zeroed channel is constant across the whole dataset, so the 1152 encoder weights reading it get no gradient and never leave initialisation. Calling that "capacity held constant" would be cosmetic, and W4's whole point was refusing that kind of claim | Zeroing, which was the first proposal here — it keeps the parameter count identical on paper only |
+| Channel selection applied **after** `normalize()` | `normalize()` addresses rows 0-4 positionally (`out[2] = bev[2] / VELOCITY_SCALE`). Selecting first would silently scale the lag channel by the velocity constant — wrong numbers, no error | Slicing at rasterization time, which would also force `rasterize()` to learn about the ablation |
+| Cross-group assertion in `common.py::setup_experiment` | `radar.channels` is in the data config and `radar_encoder.inC` in the model config, with nothing tying them together. A mismatch is a shape error at best and 2000 wasted steps at worst | Checking on the first forward pass — too late, and only on the training path |
+| **Frozen config drops velocity**: `channels: [0, 1, 4]`, `inC: 3` | Same accuracy, materially better reproducibility, 1152 fewer parameters, and a simpler input to describe. Keeping channels that have been shown to do nothing is harder to defend than dropping them | Keeping all five "in case they help at full scale" — untested speculation, and the ablation can be re-run at full scale if it ever matters |
+
+### Why the null was predicted, and why it is still worth reporting
+
+D1 records two facts measured in W1: radar velocity is **radial only**, so
+cross-traffic reads as near-stationary, and **91% of returns have
+`|v_comp| < 0.5 m/s`**. The task is vehicle occupancy segmentation, which has no
+mechanism to reward a motion signal. So the expected result was "no effect", and
+that is what happened. A confirmed prediction is a weaker headline than a
+surprise but a stronger sign that the measurement is trustworthy — and it closes
+off "did you even check?" for the report.
+
+### The variance collapse is the actual finding
+
+R7's seed spread is ~6× smaller than R3's at night (±0.23 vs ±1.35) and ~3×
+smaller overall. Two channels that are near-zero almost everywhere carry no
+task-relevant signal, but they do give a freshly initialised encoder something
+seed-dependent to fit. R3's weakest seed was 2025 at night (41.05 against 43.32
+and 43.46); R7 has no equivalent (42.85 / 42.87 / 43.26). This is why the frozen
+config drops them: the night number has been the least stable figure in the
+project, and this removes most of that instability without costing accuracy.
+
+R7 is **not** better than R3. The +0.42 overall is inside the noise — per-seed
+paired differences +0.87 / +0.35 / +0.04, spread as large as the effect. The
+claim is "no measurable difference", and the report must not upgrade it.
+
+### Consequence for existing checkpoints
+
+R3/R5/R6 checkpoints carry a 5-channel radar encoder. Once the frozen config
+defaults to 3, evaluating them requires
+`data.radar.channels=[0,1,2,3,4] model.radar_encoder.inC=5` explicitly. The
+assertion above makes that a clear message rather than a confusing failure, and
+the provenance table records which rows need it.
+
+### Scope
+
+Mini-scale, one class, occupancy task. This is a configuration decision for this
+study, not a claim that radar velocity is useless. A velocity-aware task — motion
+forecasting, or a velocity-supervised head — is the natural next experiment and
+remains listed as future work.
+
+---
+
+## 2026-08-15 — Sweep count, and W4 closed
+
+R8 retrains the frozen config on a 1-sweep radar cache. Result in
+`results/baseline.md`: 5 sweeps beat 1 by **0.67 IoU overall**, consistently —
+all 12 seed×split differences negative, difference spread ±0.15. Unlike the
+velocity ablation this is a real effect, and it is the number that justifies W2's
+custom multi-sweep accumulation.
+
+The more interesting half: 1 sweep still beats camera-only by +1.27 overall and
+**+3.72 at night**, which is 96% of the 5-sweep night gain. The night benefit is
+therefore not an accumulation effect — it is radar seeing anything at all where
+the camera degrades. Accumulation adds a roughly uniform 0.5-0.7 across all four
+conditions, i.e. denser evidence everywhere rather than a condition-specific
+mechanism.
+
+### Decisions
+
+| Decision | Why | Rejected |
+|---|---|---|
+| A second cache directory (`radar.cache_dir`), not `--overwrite` | One directory holds one manifest, one `nsweeps`, and `radar_<token>.npz` names collide. Rebuilding in place would destroy the 5-sweep cache that every result from W3 onward depends on, to run one ablation | `precompute_radar.py --overwrite`, which the script offers and which is the obvious wrong move here |
+| Build a real 1-sweep cache rather than filter the 5-sweep one | The cache stores per-point `times`, so filtering looked free. Measured: the five radars fire up to 73 ms apart against a ~77 ms sweep period, so per-sweep clusters overlap and no global threshold separates them. Some samples would silently get 4 radars, others 6 sweeps' worth | A `times` threshold, which was the plan until the distribution was actually plotted |
+| Ablate against **R7**, not R3 | R7 is the frozen config. Comparing 1-sweep-3-channel against 5-sweep-5-channel would move two variables at once | Comparing to R3, the more familiar number |
+| Frozen config keeps `nsweeps: 5` | 0.67 IoU is worth a 5× larger cache at mini scale, and the cost is preprocessing rather than model compute — inference sees one grid either way | `nsweeps: 1`, which would drop the sweeps-archive dependency entirely and is the fallback if W5 disk or mount problems bite |
+| No fourth arm to separate density from the lag channel | At 1 sweep the lag channel is near-constant (±0.035 s), so R8 is effectively 2-channel and the −0.67 conflates point density with losing that channel. Stated as a caveat instead — the W4 budget was two ablations, and both are spent | A "1 sweep, count + RCS only" run, which would isolate it cleanly and cost a fourth training run |
+
+### Operational consequence for W5
+
+`nsweeps: 5` means the full-scale cache build needs the non-keyframe sweeps
+archive mounted — the loop-mounted image on the external drive that goes missing
+after a reboot (see the 2026-08-09 operational note). At 1 sweep it would not,
+since only keyframe `.pcd` files are read. Mount it before the trainval build,
+not during.
+
+### W4 exit criteria, from the project plan
+
+> Done when: config frozen; fusion >= camera-only on mini overall, or clearly
+> ahead on mini rain/night.
+
+Met, and by a wide margin: **+1.94 overall** for the frozen config against its
+matched control, +4.25 at night. Config frozen as radar `channels: [0, 1, 4]`,
+`nsweeps: 5`, `radar_encoder.inC: 3`, fusion residual with zero-init conv,
+`freeze: [backbone, neck, decoder]`.
+
+Three W4 items were delivered rather than the two the plan budgeted: the capacity
+discriminator (which the plan listed as highest-value), the velocity ablation and
+the sweep ablation. The optional gated-fusion row is deliberately **not** taken —
+the plan gates it on everything else being green, which it is, but it competes
+with the trainval download for the remaining slack, and W5-6 is where all
+remaining project risk now sits.

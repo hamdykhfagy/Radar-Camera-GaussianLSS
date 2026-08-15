@@ -7,5 +7,11 @@ data:
   radar:
     enabled: True
     ablate: none      # none | shuffle | zero
+    # W4 frozen config: velocity dropped. The R7 ablation found no measurable
+    # accuracy difference and a ~6x smaller seed spread at night without it --
+    # radar velocity is radial-only and 91% near-zero, so it carries noise
+    # rather than signal for an occupancy task. See DECISIONS.md 2026-08-15.
+    # Must stay in step with model.radar_encoder.inC; setup_experiment asserts it.
+    channels: [0, 1, 4]        # 0 count, 1 rcs, 4 lag
 
 freeze: [backbone, neck, decoder]    # D4 Stage 1

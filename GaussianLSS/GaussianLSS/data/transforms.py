@@ -161,7 +161,11 @@ class LoadDataTransform(torchvision.transforms.ToTensor):
         broken, and would train on the wrong sweep history for a full run before
         anyone noticed.
         """
-        manifest_path = self.labels_dir / MANIFEST
+        # Separate from labels_dir so caches at different nsweeps can coexist:
+        # one directory holds one manifest, and radar_<token>.npz names collide.
+        cache_dir = self.radar.get('cache_dir') or self.labels_dir
+        self.radar_cache = pathlib.Path(cache_dir)
+        manifest_path = self.radar_cache / MANIFEST
 
         if not manifest_path.exists():
             raise FileNotFoundError(
@@ -401,7 +405,7 @@ class LoadDataTransform(torchvision.transforms.ToTensor):
     def get_radar(self, sample: Sample, bev_augm):
         scene, token = (sample.scene, sample.token) if self.radar_donor is None \
             else self.radar_donor[sample.token]
-        cached = np.load(self.labels_dir / scene / f'radar_{token}.npz')
+        cached = np.load(self.radar_cache / scene / f'radar_{token}.npz')
 
         points, times = cached['points'].copy(), cached['times']
         n = points.shape[1]
@@ -425,6 +429,11 @@ class LoadDataTransform(torchvision.transforms.ToTensor):
         bev = rasterize(points, times, self.radar_bounds, self.radar_resolution, layout=CACHE)
         if self.radar.get('normalize', True):
             bev = normalize(bev, self.radar['nsweeps'])
+
+        # Channel selection is the W4 velocity ablation. It must happen *after*
+        # normalize(), which indexes rows 0-4 positionally and would scale the
+        # wrong quantities on a pre-sliced array.
+        bev = bev[self.radar.get('channels', [0, 1, 2, 3, 4])]
 
         # Empty cells hold 0 in every channel and normalize is scale-only, so an
         # all-zero grid is exactly what "no returns anywhere" rasterizes to -- this

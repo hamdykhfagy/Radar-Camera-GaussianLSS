@@ -341,6 +341,112 @@ the intact model's operating point. Per-split thresholds are in the logs. The
 shuffle donor permutation is fixed across seeds by design, so seed variance is
 not confounded with donor variance.
 
+## Ablation: are the velocity channels doing anything? (W4)
+
+The rasterized grid carries 5 channels — `[0] count, [1] RCS, [2] vx_comp,
+[3] vy_comp, [4] time lag`. R7 is R3 retrained on `[0, 1, 4]`: same recipe, same
+three seeds, same 2000 steps, velocity removed. The channels are **dropped**
+(`radar_encoder.inC: 3`), not zeroed — a zeroed channel is constant across the
+dataset, so its 1152 encoder weights receive no gradient and sit at
+initialisation for the whole run. Counting inert parameters as "capacity held
+constant" would have been cosmetic, and the W4 discriminator above is precisely
+about not making that kind of claim.
+
+3-seed means ± sd on `val_clean`, seeds 2025/2026/2027:
+
+| Split | R4 control | R3 (5 ch) | R7 no velocity (3 ch) | Δ (R7 − R3) | R7 − control |
+|---|---|---|---|---|---|
+| overall | 40.72 ±0.03 | 42.24 ±0.36 | **42.66 ±0.11** | +0.42 ±0.42 | **+1.94** |
+| rain | 40.30 ±0.13 | 41.79 ±0.30 | **41.98 ±0.03** | +0.19 ±0.33 | **+1.68** |
+| night | 38.75 ±0.18 | 42.61 ±1.35 | **42.99 ±0.23** | +0.38 ±1.25 | **+4.25** |
+| day-clear | 40.94 ±0.04 | 42.41 ±0.39 | **42.87 ±0.12** | +0.46 ±0.47 | **+1.93** |
+
+**Velocity contributes nothing measurable.** The whole fusion gain survives
+without it — +1.94 over control on 3 channels against +1.52 on 5. This is the
+predicted outcome, not a surprise: D1 records that radar velocity is *radial
+only* (cross-traffic reads as near-stationary) and that 91% of returns have
+`|v_comp| < 0.5 m/s`, while the task is vehicle occupancy segmentation, which has
+no mechanism to reward a motion signal. The ablation confirms a limitation that
+was stated in advance rather than discovering one.
+
+**R7 is not better than R3.** The +0.42 overall is inside the noise: per-seed
+paired differences are +0.87 / +0.35 / +0.04, a spread as large as the effect
+itself. The claim this table supports is "no measurable difference", not "removing
+velocity helps".
+
+**What is real is the variance collapse.** R7's seed spread is a fraction of
+R3's — ±0.11 vs ±0.36 overall, and **±0.23 vs ±1.35 at night**, a ~6× reduction
+on the least stable number in this file:
+
+| Split | R3 (5 ch) sd | R7 (3 ch) sd |
+|---|---|---|
+| overall | ±0.36 | ±0.11 |
+| rain | ±0.30 | ±0.03 |
+| night | ±1.35 | ±0.23 |
+| day-clear | ±0.39 | ±0.12 |
+
+The mechanism is the same physics: two channels that are near-zero almost
+everywhere and carry no task-relevant signal still give a freshly-initialised
+encoder something seed-dependent to fit. Removing them removes variance, not
+information. Concretely, R3's weakest seed was 2025 at night (41.05, against
+43.32 and 43.46); R7 has no equivalent bad seed (42.85 / 42.87 / 43.26).
+
+**Scope.** Mini-scale, one class, occupancy task. This is a configuration result
+for *this* study, not a claim that radar velocity is useless — a velocity-aware
+task (motion forecasting, or a velocity-supervised head) is the obvious next
+experiment and is already listed as future work.
+
+## Ablation: how much does multi-sweep accumulation buy? (W4)
+
+R8 is R7 retrained on a 1-sweep radar cache — same recipe, same three seeds, same
+frozen 3-channel input. The two caches cannot share a directory (one manifest,
+one `nsweeps`, colliding `radar_<token>.npz` names), so `radar.cache_dir` selects
+between them and the 5-sweep cache is untouched. Building the 1-sweep cache takes
+27 s and 133 MB for all 850 scenes, and unlike `nsweeps=5` it reads only keyframe
+`.pcd` files, so it does not need the non-keyframe sweeps archive mounted.
+
+A 1-sweep grid could not be filtered out of the 5-sweep cache. The cache stores a
+per-point `times` value, but the five radars fire up to 73 ms apart against a
+~77 ms sweep period, so the per-sweep clusters overlap and no global threshold
+separates them; some samples would get 4 radars and others 6 sweeps' worth. It
+had to be built.
+
+3-seed means ± sd on `val_clean`, seeds 2025/2026/2027:
+
+| Split | R4 control | R7 (5 sweeps) | R8 (1 sweep) | Δ (1 − 5) | R8 − control |
+|---|---|---|---|---|---|
+| overall | 40.72 ±0.03 | **42.66 ±0.11** | 41.99 ±0.05 | **−0.67 ±0.15** | +1.27 |
+| rain | 40.30 ±0.13 | **41.98 ±0.03** | 41.27 ±0.07 | −0.71 ±0.05 | +0.98 |
+| night | 38.75 ±0.18 | **42.99 ±0.23** | 42.47 ±0.14 | −0.53 ±0.11 | +3.72 |
+| day-clear | 40.94 ±0.04 | **42.87 ±0.12** | 42.20 ±0.05 | −0.67 ±0.16 | +1.26 |
+
+**Accumulation is load-bearing.** Unlike the velocity ablation, this is a real
+effect: all 12 seed×split differences are negative, and the spread of the
+difference (±0.15 overall) is small against the −0.67 effect. The two
+distributions do not overlap. This is the result that justifies W2's decision to
+write a custom multi-sweep accumulation rather than take the devkit's — 5 sweeps
+raise grid occupancy from 0.37% to 1.25% and buy 0.67 IoU for it.
+
+**One sweep is nonetheless most of the gain.** R8 beats camera-only by +1.27
+overall and **+3.72 at night** — 96% of R7's night advantage from a single sweep
+on a 99.6%-empty grid. So the night benefit is not an accumulation effect: it
+comes from radar seeing anything at all where the camera degrades. Accumulation
+adds a roughly uniform 0.5–0.7 across all four conditions, consistent with
+"denser evidence everywhere" rather than a condition-specific mechanism.
+
+**Confound, stated rather than hidden.** At 1 sweep the lag channel is nearly
+constant — every return sits within ±0.035 s of the keyframe — so R8's third
+channel carries almost no information and the model is effectively 2-channel.
+The −0.67 is therefore "5 sweeps vs 1 sweep as configured", not a clean
+measurement of point density alone. Separating the two would need a fourth arm
+(1 sweep, count + RCS only); it was judged not worth a training run against the
+W4 ablation budget.
+
+**Frozen config keeps `nsweeps: 5`.** The cost is a 5× larger cache and a
+dependency on the non-keyframe sweeps archive, which is the component that goes
+missing after a reboot (see the operational note in `DECISIONS.md`). W5 must have
+it mounted before the full-scale cache build.
+
 ## Run provenance
 
 | # | Date | Commit | Checkpoint | Seed | Threshold | Raw log |
@@ -354,17 +460,23 @@ not confounded with donor variance.
 | R4b | 2026-08-11 | `95a4316` | `logs/GaussianLSS/2026_0811_192947/checkpoints/last.ckpt` | 2026 | 0.45 | `eval_conditions_20260811_1932.log` |
 | R3c | 2026-08-11 | `95a4316` | `logs/GaussianLSS/2026_0811_193747/checkpoints/last.ckpt` | 2027 | 0.45 | `eval_conditions_20260811_1940.log` |
 | R4c | 2026-08-11 | `95a4316` | `logs/GaussianLSS/2026_0811_194631/checkpoints/last.ckpt` | 2027 | 0.45 | `eval_conditions_20260811_1949.log` |
-| R5 | 2026-08-14 | `59ea7cf` (W4 ablation wiring) | R3's checkpoint (`..._172106`), `data.radar.ablate=shuffle` | 2025 | 0.45 | `eval_conditions_20260814_1750_data_radar_ablate_shuffle.log` |
-| R6 | 2026-08-14 | `59ea7cf` (W4 ablation wiring) | R3's checkpoint (`..._172106`), `data.radar.ablate=zero` | 2025 | 0.45 | `eval_conditions_20260814_1758_data_radar_ablate_zero.log` |
-| R5b | 2026-08-14 | `59ea7cf` (W4 ablation wiring) | R3b's checkpoint (`..._192057`), `ablate=shuffle` | 2026 | 0.45 | `eval_conditions_20260814_1823_data_radar_ablate_shuffle.log` |
-| R6b | 2026-08-14 | `59ea7cf` (W4 ablation wiring) | R3b's checkpoint (`..._192057`), `ablate=zero` | 2026 | 0.40 | `eval_conditions_20260814_1829_data_radar_ablate_zero.log` |
-| R5c | 2026-08-14 | `59ea7cf` (W4 ablation wiring) | R3c's checkpoint (`..._193747`), `ablate=shuffle` | 2027 | 0.45 | `eval_conditions_20260814_1837_data_radar_ablate_shuffle.log` |
-| R6c | 2026-08-14 | `59ea7cf` (W4 ablation wiring) | R3c's checkpoint (`..._193747`), `ablate=zero` | 2027 | 0.40 | `eval_conditions_20260814_1843_data_radar_ablate_zero.log` |
+| R5 | 2026-08-14 | `bd212af` (W4 ablation wiring) | R3's checkpoint (`..._172106`), `data.radar.ablate=shuffle` | 2025 | 0.45 | `eval_conditions_20260814_1750_data_radar_ablate_shuffle.log` |
+| R6 | 2026-08-14 | `bd212af` (W4 ablation wiring) | R3's checkpoint (`..._172106`), `data.radar.ablate=zero` | 2025 | 0.45 | `eval_conditions_20260814_1758_data_radar_ablate_zero.log` |
+| R5b | 2026-08-14 | `bd212af` (W4 ablation wiring) | R3b's checkpoint (`..._192057`), `ablate=shuffle` | 2026 | 0.45 | `eval_conditions_20260814_1823_data_radar_ablate_shuffle.log` |
+| R6b | 2026-08-14 | `bd212af` (W4 ablation wiring) | R3b's checkpoint (`..._192057`), `ablate=zero` | 2026 | 0.40 | `eval_conditions_20260814_1829_data_radar_ablate_zero.log` |
+| R5c | 2026-08-14 | `bd212af` (W4 ablation wiring) | R3c's checkpoint (`..._193747`), `ablate=shuffle` | 2027 | 0.45 | `eval_conditions_20260814_1837_data_radar_ablate_shuffle.log` |
+| R6c | 2026-08-14 | `bd212af` (W4 ablation wiring) | R3c's checkpoint (`..._193747`), `ablate=zero` | 2027 | 0.40 | `eval_conditions_20260814_1843_data_radar_ablate_zero.log` |
+| R7 | 2026-08-15 | `d308de0` + channel-selection wiring | `logs/GaussianLSS/2026_0815_012539/checkpoints/last.ckpt` | 2025 | 0.45 | `eval_conditions_20260815_0132_data_radar_channels_0_1_4_model_radar_encoder_inC_3.log` |
+| R7b | 2026-08-15 | `d308de0` + channel-selection wiring | `logs/GaussianLSS/2026_0815_013911/checkpoints/last.ckpt` | 2026 | 0.45 | `eval_conditions_20260815_0146_..._inC_3.log` |
+| R7c | 2026-08-15 | `d308de0` + channel-selection wiring | `logs/GaussianLSS/2026_0815_015248/checkpoints/last.ckpt` | 2027 | 0.45 | `eval_conditions_20260815_0159_..._inC_3.log` |
+| R8 | 2026-08-15 | `d308de0` + channel/cache wiring | `logs/GaussianLSS/2026_0815_025050/checkpoints/last.ckpt` | 2025 | 0.45 | `eval_conditions_20260815_0257_..._nsweeps_1_..._labels_radar_ns1.log` |
+| R8b | 2026-08-15 | `d308de0` + channel/cache wiring | `logs/GaussianLSS/2026_0815_030341/checkpoints/last.ckpt` | 2026 | 0.45 | `eval_conditions_20260815_0310_..._nsweeps_1_..._labels_radar_ns1.log` |
+| R8c | 2026-08-15 | `d308de0` + channel/cache wiring | `logs/GaussianLSS/2026_0815_031629/checkpoints/last.ckpt` | 2027 | 0.45 | `eval_conditions_20260815_0323_..._nsweeps_1_..._labels_radar_ns1.log` |
 
 R5/R6 and their replicates train nothing: they re-evaluate R3's three existing
 checkpoints with the radar input ablated, so their "checkpoint" column points at
 the R3 rows above. They were produced from a working tree that was not yet
-committed; that tree landed unchanged as `59ea7cf`, which is the SHA the table
+committed; that tree landed unchanged as `bd212af`, which is the SHA the table
 gives — the ablation wiring (`data/data_module.py`, `data/transforms.py`, the
 `radar.ablate` config key and the override pass-through in
 `scripts/eval_conditions.sh`) is exactly what that commit contains. The one
@@ -372,6 +484,22 @@ difference between the tree that produced R5 and the tree that produced R6c is
 `loader.val_batch_size` 2 → 4, changed midway; it moves no number, since the val
 loader has `shuffle=False` and no `drop_last`, nothing at eval time is
 batch-dependent, and the metric aggregates per sample.
+
+R7/R7b/R7c are trained, not re-evaluated: the R7 row is a full retrain of the R3
+recipe with `data.radar.channels=[0,1,4]` and `model.radar_encoder.inC=3`, at the
+same three seeds. Their checkpoints carry a 3-channel radar encoder, so they can
+only be evaluated with both overrides passed — the assertion in
+`common.py::setup_experiment` turns a mismatch into a message rather than a shape
+error deep in the encoder. Their SHA is `d308de0` plus the channel-selection
+wiring (`data/transforms.py`, `common.py`, `radar.channels` in the data config),
+which is uncommitted at the time of writing and must be pinned once it lands.
+
+R8/R8b/R8c are the same recipe again with `data.radar.nsweeps=1` and
+`data.radar.cache_dir=<labels_radar_ns1>`; the 1-sweep cache manifest records
+`git_sha` for the code that built it. Evaluating these checkpoints needs both
+overrides, or a 1-sweep model is scored on 5-sweep input — which runs without
+complaint and means nothing. The `nsweeps` guard in `LoadDataTransform._init_radar`
+catches the reverse mistake (pointing at the 1-sweep cache while asking for 5).
 
 R3b/R3c and R4b/R4c are the seed replicates of R3 and R4, produced by
 `scripts/run_seeds.sh 2026 2027`. The threshold column gives each run's best of
@@ -441,6 +569,12 @@ scripts/eval_conditions.sh <ckpt> <experiment>   # any other model, same protoco
 # any model trained on nuScenes-mini must use the clean splits:
 SPLITS="val_rain_clean val_night_clean val_day_clear_clean val_clean" \
   scripts/eval_conditions.sh <ckpt> <experiment>
+
+# R3/R5/R6 predate the W4 config freeze and carry a 5-channel radar encoder,
+# so they need the pre-freeze input restored explicitly:
+SPLITS="val_rain_clean val_night_clean val_day_clear_clean val_clean" \
+  scripts/eval_conditions.sh <ckpt> GaussianLSSFusion \
+    data.radar.channels='[0,1,2,3,4]' model.radar_encoder.inC=5
 ```
 
 Reproducing R3 (fusion) and R4 (control) — the two differ only in the experiment,

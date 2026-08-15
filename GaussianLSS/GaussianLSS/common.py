@@ -52,6 +52,15 @@ def setup_viz(cfg: DictConfig) -> Callable:
 
 
 def setup_experiment(cfg: DictConfig) -> Tuple[ModelModule, DataModule, Callable]:
+    # The radar channel list (data config) and the encoder's input width (model
+    # config) are separate Hydra groups. Disagreement is a shape error at best
+    # and 2000 wasted steps at worst, so check it before anything is built.
+    radar = cfg.data.get('radar', {})
+    if radar.get('enabled') and cfg.model.get('radar_encoder') is not None:
+        n = len(radar.get('channels', [0, 1, 2, 3, 4]))
+        assert n == cfg.model.radar_encoder.inC, (
+            f"radar.channels selects {n} channels but radar_encoder.inC={cfg.model.radar_encoder.inC}")
+
     model_module = setup_model_module(cfg)
     data_module = setup_data_module(cfg)
     viz_fn = setup_viz(cfg)

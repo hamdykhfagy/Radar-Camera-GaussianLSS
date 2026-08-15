@@ -23,9 +23,20 @@ bev:
 # scripts/precompute_radar.py; nsweeps is checked against that cache's manifest.
 radar:
   enabled: False
+  # W4 frozen config: 5 sweeps. Measured worth +0.67 IoU over 1 sweep, all 12
+  # seed x split comparisons in the same direction. Costs a 5x larger cache and
+  # requires the non-keyframe sweeps archive mounted at build time; 1 sweep does
+  # not. See DECISIONS.md 2026-08-15.
   nsweeps: 5
   normalize: True     # scale channels to comparable magnitudes; see data/radar.py
   ablate: none      # none | shuffle | zero
+  channels: [0, 1, 2, 3, 4]   # 0 count, 1 rcs, 2 vx, 3 vy, 4 lag (W4 ablation)
+  # Where the precomputed radar cache lives. null = alongside the labels, which
+  # is the nsweeps=5 cache. The W4 sweep ablation needs a second cache built at
+  # nsweeps=1, and the two cannot share a directory: one manifest, one nsweeps,
+  # and `radar_<token>.npz` names collide. Build with
+  #   scripts/precompute_radar.py --nsweeps 1 --labels-dir <cache_dir>
+  cache_dir: null
 
 # input parameters (not used in label generation)
 image:

@@ -3,5 +3,5 @@ defaults:
 
 radar_encoder:
   _target_: GaussianLSS.model.radar_encoder.RadarEncoder
-  inC: 5
+  inC: 3     # W4 frozen config: data.radar.channels = [count, rcs, lag]
   outC: ${model.embed_dims}
