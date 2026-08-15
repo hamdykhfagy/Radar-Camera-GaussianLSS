@@ -10,7 +10,7 @@
     "split": "val",
     "samples": 100,
     "iters_per_arm": 200,
-    "code": "9c470a3",
+    "code": "86da0f6",
     "checkpoints": {
       "camera": "/home/hamdy/Radar-Camera-GaussianLSS/GaussianLSS/logs/GaussianLSS/2026_0815_063900/checkpoints/last.ckpt",
       "fusion": "/home/hamdy/Radar-Camera-GaussianLSS/GaussianLSS/logs/GaussianLSS/2026_0815_075800/checkpoints/last.ckpt"
@@ -41,105 +41,105 @@
   },
   "latency_ms": {
     "camera": {
-      "p50": 22.614,
-      "p99": 23.612,
-      "mean": 22.608,
+      "p50": 22.395,
+      "p99": 23.219,
+      "mean": 22.347,
       "n": 200
     },
     "fusion": {
-      "p50": 24.404,
-      "p99": 25.37,
-      "mean": 24.344,
+      "p50": 24.019,
+      "p99": 24.939,
+      "mean": 23.971,
       "n": 200
     }
   },
   "stage_ms": {
     "camera": {
       "backbone": {
-        "p50": 12.817,
-        "p99": 13.527,
-        "mean": 12.847,
+        "p50": 12.824,
+        "p99": 13.541,
+        "mean": 12.807,
         "n": 200
       },
       "neck": {
-        "p50": 2.506,
-        "p99": 3.073,
-        "mean": 2.507,
+        "p50": 2.535,
+        "p99": 2.896,
+        "mean": 2.531,
         "n": 200
       },
       "gs_render": {
-        "p50": 0.853,
-        "p99": 1.614,
-        "mean": 0.909,
+        "p50": 0.885,
+        "p99": 1.914,
+        "mean": 0.9,
         "n": 200
       },
       "decoder": {
-        "p50": 1.805,
-        "p99": 2.184,
-        "mean": 1.837,
+        "p50": 1.774,
+        "p99": 2.049,
+        "mean": 1.814,
         "n": 200
       },
       "head": {
-        "p50": 1.851,
-        "p99": 2.174,
-        "mean": 1.815,
+        "p50": 1.722,
+        "p99": 1.933,
+        "mean": 1.683,
         "n": 200
       }
     },
     "fusion": {
       "backbone": {
-        "p50": 12.866,
-        "p99": 13.656,
-        "mean": 12.874,
+        "p50": 12.783,
+        "p99": 13.372,
+        "mean": 12.752,
         "n": 200
       },
       "neck": {
-        "p50": 2.493,
-        "p99": 3.033,
-        "mean": 2.537,
+        "p50": 2.532,
+        "p99": 3.105,
+        "mean": 2.542,
         "n": 200
       },
       "gs_render": {
-        "p50": 0.838,
-        "p99": 1.579,
-        "mean": 0.9,
+        "p50": 0.823,
+        "p99": 1.471,
+        "mean": 0.869,
         "n": 200
       },
       "decoder": {
-        "p50": 2.026,
-        "p99": 2.374,
-        "mean": 1.978,
+        "p50": 1.999,
+        "p99": 2.376,
+        "mean": 1.977,
         "n": 200
       },
       "head": {
-        "p50": 1.851,
-        "p99": 2.397,
-        "mean": 1.9,
+        "p50": 1.765,
+        "p99": 2.045,
+        "mean": 1.744,
         "n": 200
       },
       "radar_encoder": {
-        "p50": 0.525,
-        "p99": 0.791,
-        "mean": 0.545,
+        "p50": 0.513,
+        "p99": 0.846,
+        "mean": 0.544,
         "n": 200
       },
       "fusion": {
-        "p50": 0.13,
-        "p99": 0.132,
-        "mean": 0.13,
+        "p50": 0.134,
+        "p99": 0.14,
+        "mean": 0.135,
         "n": 200
       },
       "gate": {
-        "p50": 0.502,
+        "p50": 0.503,
         "p99": 0.515,
-        "mean": 0.503,
+        "mean": 0.504,
         "n": 200
       }
     }
   },
   "unattributed_p50_ms": {
-    "camera": 2.782,
-    "fusion": 3.173
+    "camera": 2.655,
+    "fusion": 2.967
   },
   "peak_memory_mb": {
     "camera": 360.6,
@@ -147,44 +147,44 @@
   },
   "preprocess_ms": {
     "online_warm": {
-      "p50": 9.056,
-      "p99": 11.641,
-      "mean": 8.919,
+      "p50": 8.968,
+      "p99": 11.579,
+      "mean": 8.733,
       "n": 50
     },
     "accumulate_warm": {
-      "p50": 8.623,
-      "p99": 11.066,
-      "mean": 8.462,
+      "p50": 8.51,
+      "p99": 11.142,
+      "mean": 8.32,
       "n": 50
     },
     "online_incremental_1sweep": {
-      "p50": 2.13,
-      "p99": 2.671,
-      "mean": 2.145,
+      "p50": 2.118,
+      "p99": 2.629,
+      "mean": 2.13,
       "n": 50
     },
     "cached": {
-      "p50": 0.668,
-      "p99": 1.023,
-      "mean": 0.682,
+      "p50": 0.671,
+      "p99": 0.916,
+      "mean": 0.675,
       "n": 50
     }
   },
   "radar_cost_ms": {
-    "modules_p50": 1.157,
-    "glue_p50": 0.391,
-    "arm_delta_p50": 1.79
+    "modules_p50": 1.15,
+    "glue_p50": 0.312,
+    "arm_delta_p50": 1.624
   },
   "deltas": {
-    "latency_p50_ms": 1.79,
-    "latency_p50_pct": 7.9,
-    "latency_p99_ms": 1.758,
+    "latency_p50_ms": 1.624,
+    "latency_p50_pct": 7.3,
+    "latency_p99_ms": 1.72,
     "latency_p99_pct": 7.4,
     "macs_pct": 8.6,
     "params_pct": 1.8,
     "peak_memory_pct": 0.3,
     "preprocess_warm_p50_share_of_camera_pct": 40.0,
-    "preprocess_incremental_p50_share_of_camera_pct": 9.4
+    "preprocess_incremental_p50_share_of_camera_pct": 9.5
   }
 }
