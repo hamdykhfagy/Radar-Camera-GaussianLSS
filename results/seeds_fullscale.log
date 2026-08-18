@@ -1,0 +1,73 @@
+nohup: ignoring input
+code    : 083b79b
+steps   : 14000 per run, 3 seed(s) x 2 arms = 6 runs
+splits  : val_rain val_night val_day_clear val
+fit/sel : train_fit / train_sel
+
+###### seed=2025 variant=fusion experiment=GaussianLSSFusion
+run       : logs/GaussianLSS/fs14000_2025_fusion/
+checkpoint: logs/GaussianLSS/fs14000_2025_fusion/checkpoints/final.ckpt
+=== summary (IoU_vehicle) ===
+  val_rain              44.95  @0.40  44.54  @0.45  44.95  @0.50  43.10  (best 0.45)
+  val_night             45.68  @0.40  45.49  @0.45  45.68  @0.50  43.92  (best 0.45)
+  val_day_clear         45.38  @0.40  44.66  @0.45  45.38  @0.50  44.04  (best 0.45)
+  val                   45.30  @0.40  44.67  @0.45  45.30  @0.50  43.82  (best 0.45)
+
+full log: /home/hamdy/Radar-Camera-GaussianLSS/results/eval_conditions_20260816_0215.log
+
+###### seed=2025 variant=control experiment=GaussianLSS
+run       : logs/GaussianLSS/fs14000_2025_control/
+checkpoint: logs/GaussianLSS/fs14000_2025_control/checkpoints/final.ckpt
+=== summary (IoU_vehicle) ===
+  val_rain              40.14  @0.40  40.14  @0.45  40.11  @0.50  38.06  (best 0.40)
+  val_night             38.75  @0.40  38.75  @0.45  38.71  @0.50  36.91  (best 0.40)
+  val_day_clear         41.01  @0.40  40.56  @0.45  41.01  @0.50  39.52  (best 0.45)
+  val                   40.74  @0.40  40.42  @0.45  40.74  @0.50  39.11  (best 0.45)
+
+full log: /home/hamdy/Radar-Camera-GaussianLSS/results/eval_conditions_20260816_0255.log
+
+###### seed=2026 variant=fusion experiment=GaussianLSSFusion
+run       : logs/GaussianLSS/fs14000_2026_fusion/
+checkpoint: logs/GaussianLSS/fs14000_2026_fusion/checkpoints/final.ckpt
+=== summary (IoU_vehicle) ===
+  val_rain              44.93  @0.40  44.21  @0.45  44.93  @0.50  43.28  (best 0.45)
+  val_night             45.57  @0.40  45.06  @0.45  45.57  @0.50  44.05  (best 0.45)
+  val_day_clear         45.36  @0.40  44.35  @0.45  45.36  @0.50  44.23  (best 0.45)
+  val                   45.27  @0.40  44.35  @0.45  45.27  @0.50  44.01  (best 0.45)
+
+full log: /home/hamdy/Radar-Camera-GaussianLSS/results/eval_conditions_20260816_0341.log
+
+###### seed=2026 variant=control experiment=GaussianLSS
+run       : logs/GaussianLSS/fs14000_2026_control/
+checkpoint: logs/GaussianLSS/fs14000_2026_control/checkpoints/final.ckpt
+=== summary (IoU_vehicle) ===
+  val_rain              40.14  @0.40  40.05  @0.45  40.14  @0.50  38.22  (best 0.45)
+  val_night             38.76  @0.40  38.61  @0.45  38.76  @0.50  37.06  (best 0.45)
+  val_day_clear         40.96  @0.40  40.41  @0.45  40.96  @0.50  39.61  (best 0.45)
+  val                   40.72  @0.40  40.29  @0.45  40.72  @0.50  39.21  (best 0.45)
+
+full log: /home/hamdy/Radar-Camera-GaussianLSS/results/eval_conditions_20260816_0421.log
+
+###### seed=2027 variant=fusion experiment=GaussianLSSFusion
+run       : logs/GaussianLSS/fs14000_2027_fusion/
+checkpoint: logs/GaussianLSS/fs14000_2027_fusion/checkpoints/final.ckpt
+=== summary (IoU_vehicle) ===
+  val_rain              44.93  @0.40  44.46  @0.45  44.93  @0.50  43.14  (best 0.45)
+  val_night             45.81  @0.40  45.46  @0.45  45.81  @0.50  44.11  (best 0.45)
+  val_day_clear         45.37  @0.40  44.62  @0.45  45.37  @0.50  44.12  (best 0.45)
+  val                   45.29  @0.40  44.62  @0.45  45.29  @0.50  43.89  (best 0.45)
+
+full log: /home/hamdy/Radar-Camera-GaussianLSS/results/eval_conditions_20260816_0508.log
+
+###### seed=2027 variant=control experiment=GaussianLSS
+run       : logs/GaussianLSS/fs14000_2027_control/
+checkpoint: logs/GaussianLSS/fs14000_2027_control/checkpoints/final.ckpt
+=== summary (IoU_vehicle) ===
+  val_rain              40.10  @0.40  40.10  @0.45  40.06  @0.50  37.94  (best 0.40)
+  val_night             38.69  @0.40  38.69  @0.45  38.63  @0.50  36.79  (best 0.40)
+  val_day_clear         40.93  @0.40  40.49  @0.45  40.93  @0.50  39.41  (best 0.45)
+  val                   40.67  @0.40  40.36  @0.45  40.67  @0.50  38.99  (best 0.45)
+
+full log: /home/hamdy/Radar-Camera-GaussianLSS/results/eval_conditions_20260816_0547.log
+
+All runs done. Every row needs: seed, 083b79b , checkpoint path, raw log.

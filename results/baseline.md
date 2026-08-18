@@ -17,9 +17,12 @@ containing "rain" / "night", remainder is day-clear.
 | | **Δ (R3 − R4)** | | | **+1.52** | **+1.50** | **+3.86** | **+1.47** |
 | R9 | **Frozen config**: fusion + gate, 3 channels, 5 sweeps, **3 seeds** | nuScenes trainval | `val_clean`, 146 scenes | **43.27 ±0.15** | **42.42 ±0.17** | **43.76 ±0.31** | **43.53 ±0.15** |
 | | **Δ (R9 − R4)** | | | **+2.55** | **+2.12** | **+5.01** | **+2.59** |
-| R11 | Camera-only control, **full-scale** Stage 1 on `train` | nuScenes trainval | `val`, 150 scenes | 40.74 | 40.09 | 39.08 | 41.01 |
-| R12 | **Radar–camera fusion, full-scale** Stage 1 on `train` | nuScenes trainval | `val`, 150 scenes | **45.95** | **45.66** | **46.72** | **46.00** |
-| | **Δ (R12 − R11)** | | | **+5.21** | **+5.57** | **+7.64** | **+4.99** |
+| R17 | Camera-only control, **full-scale, 3 seeds**, no selection on `val` | nuScenes trainval | `val`, 150 scenes | 40.71 ±0.04 | 40.13 ±0.02 | 38.73 ±0.04 | 40.97 ±0.04 |
+| R18 | **Radar–camera fusion, full-scale, 3 seeds**, no selection on `val` | nuScenes trainval | `val`, 150 scenes | **45.29 ±0.02** | **44.94 ±0.01** | **45.69 ±0.12** | **45.37 ±0.01** |
+| | **Δ (R18 − R17)** — *the headline* | | | **+4.58** | **+4.81** | **+6.95** | **+4.40** |
+| R11 | Camera-only control, full-scale, 1 seed — *superseded by R17* | nuScenes trainval | `val`, 150 scenes | 40.74 | 40.09 | 39.08 | 41.01 |
+| R12 | Radar–camera fusion, full-scale, 1 seed — *superseded by R18* | nuScenes trainval | `val`, 150 scenes | 45.95 | 45.66 | 46.72 | 46.00 |
+| | Δ (R12 − R11), inflated ≈0.6 by checkpoint selection | | | +5.21 | +5.57 | +7.64 | +4.99 |
 | R14 | Camera-only control, **Stage 2a** (decoder unfrozen) | nuScenes trainval | `val`, 150 scenes | 40.33 | 39.80 | 38.69 | 40.56 |
 | R15 | **Radar–camera fusion, Stage 2a** (decoder unfrozen) | nuScenes trainval | `val`, 150 scenes | **46.44** | **46.15** | **47.78** | **46.47** |
 | | **Δ (R15 − R14)** | | | **+6.11** | **+6.35** | **+9.09** | **+5.91** |
@@ -614,6 +617,95 @@ trained on 320, so corrupting it costs more.
   measured. `eval_conditions.sh` now records the split set in its log header so
   the mistake is visible rather than silent.
 
+## Three seeds at full scale, and the price of checkpoint selection (W8)
+
+R17/R18 repeat the full-scale Stage-1 comparison at seeds 2025/2026/2027 with two
+changes, both applied identically to each arm: they fit `train_fit` (680 scenes)
+and monitor `train_sel` (20 held out of `train`), so **no checkpoint is selected
+on the reporting split**; and they report `final.ckpt`, the end-of-training state
+chosen by no metric at all. 14,000 steps, `scripts/run_seeds_fullscale.sh`.
+
+| Split | R17 control | R18 fusion | **Δ** | worst fusion seed vs best control seed |
+|---|---|---|---|---|
+| overall | 40.71 ±0.04 | **45.29 ±0.02** | **+4.58** | 45.27 > 40.74 |
+| rain | 40.13 ±0.02 | **44.94 ±0.01** | **+4.81** | 44.93 > 40.14 |
+| night | 38.73 ±0.04 | **45.69 ±0.12** | **+6.95** | 45.57 > 38.76 |
+| day-clear | 40.97 ±0.04 | **45.37 ±0.01** | **+4.40** | 45.36 > 41.01 |
+
+Per-seed, `val` overall: control 40.74 / 40.72 / 40.67, fusion 45.30 / 45.27 /
+45.29.
+
+**The seed spread is an order of magnitude smaller than at mini scale** — ±0.02
+against ±0.36 overall, ±0.12 against ±1.35 at night. Both arms now see ~28,000
+training samples instead of ~320, so the seed has far less to act on. The night
+figure, the least stable number in this file since W3, is finally tight.
+
+### Checkpoint selection was worth ≈0.6 IoU, to one arm only
+
+R18 lands 0.66 *below* R12 while R17 lands 0.03 below R11. The control is
+unchanged and the fusion arm lost two-thirds of a point, which is not what a
+change in training budget looks like — both arms got the identical treatment.
+
+W6 flagged the cause and could not price it: `ModelCheckpoint` kept the best
+epoch by `val/metrics/mIoU`, and validation ran on `val`, the reporting split, so
+"each arm is the best of 8 measurements on the set it is reported on ... the bias
+does not cleanly cancel in the delta". The W6 convergence table shows why it
+cancels so badly: the fusion arm oscillated in a 45.4–46.0 band across its eight
+validation points while the control was flat within 0.18. Taking the maximum of
+eight noisy measurements on the reporting split is worth ~0.6 IoU to a noisy arm
+and ~0 to a flat one.
+
+So **+5.21 was inflated by roughly 0.6, all of it on the fusion side**, and
++4.58 is the same comparison with the mechanism removed rather than bounded.
+The three differences between the two sets — selection split, 14,000 vs 28,000
+steps, 680 vs 700 training scenes — are all applied to both arms; only the first
+can produce a one-sided change.
+
+This is why the headline number went *down* when the study got more careful. The
+direction is the reassuring part: a bias that had been declared, then measured,
+then removed.
+
+### What did not change
+
+The night-over-day-clear ordering holds and is now measured at +6.95 vs +4.40,
+with non-overlapping seed distributions on every split — the worst fusion seed
+beats the best control seed by 4.53 overall and 6.81 at night. Rain (+4.81)
+tracks day-clear rather than night, as at every earlier scale, so the benefit
+remains a low-light effect more than a precipitation one.
+
+### Discriminator, re-run on these checkpoints
+
+R19 is R18's seed-2025 weights with radar shuffled scene-to-scene. Re-run rather
+than inherited from R13, so that the headline and the evidence for it come from
+the same checkpoint:
+
+| Split | R17 control (seed 2025) | R18 intact | R19 shuffled | damage | vs control |
+|---|---|---|---|---|---|
+| overall | 40.74 | 45.30 | 39.45 | **−5.85** | −1.29 |
+| rain | 40.14 | 44.95 | 39.24 | −5.71 | −0.90 |
+| night | 38.75 | 45.68 | 36.70 | **−8.98** | −2.05 |
+| day-clear | 41.01 | 45.38 | 39.65 | −5.73 | −1.36 |
+
+Wrong-scene radar again erases the entire gain and puts the model below
+camera-only on all four splits, with the 146K radar parameters present and
+trained. The damage is smaller than R13's (−5.85 vs −6.60 overall) for the same
+reason the delta is smaller: R13 was measured on a val-selected checkpoint whose
+intact score was inflated. The shuffled *absolute* barely moves between the two
+(39.45 vs 39.35), which is the expected behaviour — selection bias inflates the
+intact score, not the corrupted one.
+
+### Caveats
+
+- These runs postdate the frozen-BatchNorm fix (`DECISIONS.md` 2026-08-16) and
+  R11/R12 predate it, so the two sets are not bit-comparable and must not be
+  pooled. The fix affects both arms of each set identically.
+- The discriminator is one seed (2025). The mini-scale version was run at three
+  and was monotone across them.
+- `train_sel` is *not* a generalisation estimate — it sits ~15 IoU above `val`
+  because nuScenes scenes are consecutive segments of longer drives. It is used
+  only to stop, never reported.
+- Still one dataset, one class, and a 15-scene night bucket with consecutive IDs.
+
 ## Stage 2a: unfreezing the decoder (W8)
 
 R14/R15 continue R11/R12 with the **decoder unfrozen** — backbone and neck stay
@@ -808,6 +900,23 @@ python scripts/bench_latency.py +experiment=GaussianLSSFusion \
 | R14 | 2026-08-15 | `e2c7eaf` | `logs/GaussianLSS/2026_0815_212843/checkpoints/final.ckpt`, continued from R11 | 2025 | 0.45 | `eval_conditions_20260815_2317.log` (`best.ckpt`: `..._2304.log`) |
 | R15 | 2026-08-15 | `e2c7eaf` | `logs/GaussianLSS/2026_0815_221020/checkpoints/final.ckpt`, continued from R12 | 2025 | 0.45 | `eval_conditions_20260815_2323.log` (`best.ckpt`: `..._2311.log`) |
 | R16 | 2026-08-15 | `e2c7eaf` | R15's checkpoint (`..._221020`), `ablate=shuffle` | 2025 | 0.45 | `eval_conditions_20260815_2334_data_radar_ablate_shuffle.log` |
+| R18 | 2026-08-16 | `083b79b` | `logs/GaussianLSS/fs14000_2025_fusion/checkpoints/final.ckpt` | 2025 | 0.45 | `eval_conditions_20260816_0215.log` |
+| R17 | 2026-08-16 | `083b79b` | `logs/GaussianLSS/fs14000_2025_control/checkpoints/final.ckpt` | 2025 | 0.45 | `eval_conditions_20260816_0255.log` |
+| R18b | 2026-08-16 | `083b79b` | `logs/GaussianLSS/fs14000_2026_fusion/checkpoints/final.ckpt` | 2026 | 0.45 | `eval_conditions_20260816_0341.log` |
+| R17b | 2026-08-16 | `083b79b` | `logs/GaussianLSS/fs14000_2026_control/checkpoints/final.ckpt` | 2026 | 0.45 | `eval_conditions_20260816_0421.log` |
+| R18c | 2026-08-16 | `083b79b` | `logs/GaussianLSS/fs14000_2027_fusion/checkpoints/final.ckpt` | 2027 | 0.45 | `eval_conditions_20260816_0508.log` |
+| R17c | 2026-08-16 | `083b79b` | `logs/GaussianLSS/fs14000_2027_control/checkpoints/final.ckpt` | 2027 | 0.45 | `eval_conditions_20260816_0547.log` |
+| R19 | 2026-08-18 | `083b79b` | R18's checkpoint (`fs14000_2025_fusion`), `ablate=shuffle` | 2025 | 0.45 | `eval_conditions_20260818_2218_data_radar_ablate_shuffle.log` |
+
+R17/R18 and their replicates were produced by `scripts/run_seeds_fullscale.sh
+2025 2026 2027` in one 5-hour pass; the runner's own transcript, including the
+code SHA it printed at launch, is `seeds_fullscale.log`. Each run's training log
+is `train_fs14000_<seed>_<variant>.log`. Unlike every earlier row here, their
+checkpoints were selected on `train_sel` rather than on the reported split — see
+the section above for what that was worth (≈0.6 IoU, to the fusion arm only).
+The threshold column gives each run's best of {0.40, 0.45, 0.50} on `val`;
+per-split thresholds vary (the 2025 and 2027 controls select 0.40 on rain and
+night) and are in the logs.
 
 R5/R6 and their replicates train nothing: they re-evaluate R3's three existing
 checkpoints with the radar input ablated, so their "checkpoint" column points at

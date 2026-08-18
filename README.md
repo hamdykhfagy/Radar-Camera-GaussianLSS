@@ -16,18 +16,25 @@ model, same schedule, same initialisation, same steps, **radar branch absent**.
 
 | | camera-only | **+ radar** | Δ |
 |---|---|---|---|
-| **overall** | 40.74 | **45.95** | **+5.21** |
-| rain | 40.09 | **45.66** | +5.57 |
-| **night** | 39.08 | **46.72** | **+7.64** |
-| day-clear | 41.01 | **46.00** | +4.99 |
+| **overall** | 40.71 ±0.04 | **45.29 ±0.02** | **+4.58** |
+| rain | 40.13 ±0.02 | **44.94 ±0.01** | +4.81 |
+| **night** | 38.73 ±0.04 | **45.69 ±0.12** | **+6.95** |
+| day-clear | 40.97 ±0.04 | **45.37 ±0.01** | +4.40 |
 
-**Radar helps most where cameras degrade.** The camera-only model loses 1.8 IoU
-at night relative to day-clear; with radar that gap closes and reverses. The
+Three seeds per arm (2025/2026/2027), ± sample standard deviation. **The worst
+fusion seed beats the best control seed on every split** — 45.27 > 40.74 overall,
+45.57 > 38.76 at night — so the two distributions do not overlap anywhere. No
+checkpoint is selected on the reported split: both arms fit 680 scenes, monitor 20
+held out of `train`, and report the end-of-training weights.
+
+**Radar helps most where cameras degrade.** The camera-only model loses 2.2 IoU
+at night relative to day-clear; with radar the gap closes and reverses — the
+fusion model is 0.3 IoU *better* at night than in daylight. The
 ordering holds across three seeds, all three IoU thresholds, 14 of 15 individual
 night scenes, and both training stages.
 
-The fusion model also beats the authors' released camera checkpoint by **+4.58**
-on the same splits, so the result does not rest on a weak control.
+The fusion model also beats the authors' released camera checkpoint (41.37) by
+**+3.92** on the same splits, so the result does not rest on a weak control.
 
 ### What that looks like
 
@@ -42,7 +49,7 @@ last two panels is the radar branch.
 The recurring pattern is vehicles off to the side of the ego lane: the camera-only
 model holds the ones directly ahead and drops the ones at the edges, and fusion
 recovers several of them. Neither recovers everything in the ground truth, which
-is the honest state of a 40.7 → 46.0 IoU result rather than a solved task.
+is the honest state of a 40.7 → 45.3 IoU result rather than a solved task.
 
 **The radar panel is not a clean set of vehicle markers**, and that is the point.
 About 1% of the grid is occupied on a typical keyframe, and the returns come off
@@ -65,7 +72,7 @@ its own two alternatives; this is the third:
 |---|---|---|
 | resolution 224×480 → 448×800 | +2.6 IoU | **3.3×** backbone pixels |
 | projection-based (PointBEV) | +0.7 IoU | **2.1×** latency, **3.5×** memory |
-| **radar fusion (this work)** | **+5.21 IoU** | **1.07–1.08×** latency, **1.003×** memory |
+| **radar fusion (this work)** | **+4.58 IoU** | **1.07–1.08×** latency, **1.003×** memory |
 
 Both of the paper's routes cost multiples. This one costs single-digit percent —
 it moves the accuracy/efficiency frontier rather than sliding along it.
@@ -88,12 +95,12 @@ absolute. Radar preprocessing is measured on the clock rather than assumed free:
 +8% is the GPU-only cost, +10% with a rolling sweep buffer, +17% if CPU and GPU
 never overlap.
 
-**Training cost.** Both full-scale arms were trained on the same RTX 5070: 4
-epochs at batch 4 with the camera path frozen, ~20 min per epoch, ~1.4 h per arm.
-Validation curves are flat from half an epoch, so 14,000 steps reproduce the
-result at half that. The entire study — mini-scale development, four ablations,
-both full-scale runs, and a Stage 2 continuation — cost **€0** of rented compute
-against a €150 budget.
+**Training cost.** Everything above was trained on that same RTX 5070. A
+full-scale arm is 14,000 steps at batch 4 with the camera path frozen — ~20 min
+per epoch, ~42 min per run — so the six runs behind the headline table (three
+seeds × two arms), including their evaluations, took one five-hour pass. The
+entire study — mini-scale development, four ablations, the full-scale seeds and a
+Stage 2 continuation — cost **€0** of rented compute against a €150 budget.
 
 ## Is the gain radar, or just more parameters?
 
@@ -103,9 +110,9 @@ retraining: re-evaluate the trained model with its radar input corrupted.
 
 | radar input | overall | night |
 |---|---|---|
-| intact | **45.95** | **46.72** |
-| **shuffled** (another scene's radar) | 39.35 | 36.92 |
-| camera-only control | 40.74 | 39.08 |
+| intact | **45.30** | **45.68** |
+| **shuffled** (another scene's radar) | 39.45 | 36.70 |
+| camera-only control | 40.74 | 38.75 |
 
 Shuffling preserves sweep count, sparsity and accumulation statistics and breaks
 only the correspondence to the camera view. It **erases the entire gain and puts

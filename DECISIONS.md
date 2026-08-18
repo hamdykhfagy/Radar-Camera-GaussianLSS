@@ -1236,3 +1236,61 @@ the failure it existed to prevent was happening every half-epoch. And
 to BN drift, which is harmless, as well as to an unfrozen path, which is not. The
 proxy has been replaced in `results/baseline.md` with the direct weight
 comparison, which is what the claim was always about and which is cheaper to run.
+
+## 2026-08-16 — Three seeds at full scale; the headline went down, and that is the result
+
+`scripts/run_seeds_fullscale.sh 2025 2026 2027`, six runs in one five-hour pass on
+the local RTX 5070. Fusion **45.29 ±0.02** vs matched control **40.71 ±0.04** on
+the full 150-scene `val`: **+4.58 overall, +6.95 at night**. Numbers and per-seed
+values in `results/baseline.md`.
+
+The previous headline was +5.21. The new number is lower, tighter, and stronger,
+and the arithmetic of *why* is the interesting part.
+
+### Checkpoint selection was worth about 0.6 IoU, to one arm only
+
+| | R11/R12 (1 seed) | R17/R18 (3 seeds) | change |
+|---|---|---|---|
+| control | 40.74 | 40.71 | **-0.03** |
+| fusion | 45.95 | 45.29 | **-0.66** |
+
+Three things differ between the two sets: selection split (`val` -> `train_sel`),
+budget (28,000 -> 14,000 steps), and training data (700 -> 680 scenes). The last
+two are applied identically to both arms and cannot produce a one-sided change.
+The first can, and did.
+
+W6 declared this bias and could not price it: checkpoints were kept by best
+`val/metrics/mIoU` while validation ran on `val`, the reporting split, so "each
+arm is the best of 8 measurements on the set it is reported on ... the bias does
+not cleanly cancel in the delta". W6's own convergence table says why it cancels
+so badly -- the fusion arm oscillated in a 45.4-46.0 band across its eight
+validation points while the control sat flat within 0.18. **Maximising over eight
+noisy measurements on the reporting split is worth ~0.6 IoU to a noisy arm and
+nothing to a flat one.** The bias was never symmetric, so it was never going to
+cancel.
+
+That is the whole reason the selection split was carved out of `train` before
+Stage 2a. It was built for a risk that Stage 2a turned out not to have (those
+curves were flat too) and it paid for itself here instead, on the runs it was not
+designed for.
+
+### Decisions
+
+| Decision | Why | Rejected |
+|---|---|---|
+| Make +4.58 the headline; keep R11/R12 as superseded rows | Three seeds, non-overlapping distributions, and no checkpoint selected on the reported split. It is the smaller number and the defensible one | Keeping +5.21 because it is larger, or quietly deleting R11/R12 |
+| Report `final.ckpt` | Chosen by no metric at all. With selection moved to `train_sel` the `best` checkpoint is also honest, but "no selection anywhere" needs no explanation | Reporting `best`, which would re-open a question this section exists to close |
+| Do not pool the new seeds with R11/R12 | They straddle the frozen-BatchNorm fix, so the frozen path behaves differently. Both arms of each set are affected identically, so each set is internally valid; averaging across them would not be | Presenting five runs as a five-seed result |
+| Re-run the discriminator and re-render the qualitative figure on the new checkpoints | The README would otherwise quote a headline from one pair of checkpoints and evidence from another. ~15 min of GPU to keep one page internally consistent | Leaving the R12-era shuffle numbers next to an R18 headline |
+
+### What the seeds bought beyond the number
+
+Seed spread at full scale is **±0.02 overall and ±0.12 at night**, against ±0.36
+and ±1.35 at mini scale. 90x more data leaves the seed far less to act on, and
+the night figure -- the least stable number in this file since W3, and the one
+carrying the project's central claim -- is finally tight. The worst fusion seed
+beats the best control seed by 4.53 overall and 6.81 at night, so the two
+distributions do not merely differ in mean; they do not touch.
+
+The W5 exit criterion and D3's "3 seeds for the final table if budget allows" are
+now both met at full scale, for EUR 0.

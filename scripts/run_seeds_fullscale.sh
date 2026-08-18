@@ -112,6 +112,13 @@ for seed in "$@"; do
     [ -f "${run}checkpoints/final.ckpt" ] || {
       echo "no final.ckpt in $run -- training exited 0 but wrote nothing"; exit 1; }
 
+    # tqdm writes every progress-bar update into the file, so a run's log is
+    # ~2.4 MB of carriage returns around ~20 KB of content. results/*.log is
+    # committed as evidence, and progress bars are not evidence.
+    tr '\r' '\n' < "$train_log" \
+      | grep -vE "^(Epoch|Training|Validation|Sanity)" \
+      | grep -vE "it/s\]|s/it\]" > "$train_log.tmp" && mv "$train_log.tmp" "$train_log"
+
     echo "run       : $run"
     # final.ckpt: the end-of-training state, chosen by no metric. best.ckpt is
     # written too and is now honestly selected (on train_sel), but its ranking
