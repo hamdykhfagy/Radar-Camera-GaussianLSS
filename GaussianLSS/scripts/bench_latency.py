@@ -273,7 +273,7 @@ def bench_preprocess(cfg, samples, n):
         The storage cost is real but machine-specific and was measured once, on
         first touch after mounting the external drive that holds the 139 GB of
         radar sweeps: p50 205 ms, p99 744 ms per keyframe -- 23x the warm number,
-        and entirely I/O. See DECISIONS.md.
+        and entirely I/O.
         """
         total, accum = [], []
         for record in samples[:n]:

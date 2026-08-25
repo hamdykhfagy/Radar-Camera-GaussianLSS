@@ -416,7 +416,7 @@ class LoadDataTransform(torchvision.transforms.ToTensor):
         # bev_augm means, including its [-1, -1, 1] translation flip.
         xyz = np.ones((4, n), dtype=np.float32)
         xyz[:2] = points[[CACHE.x, CACHE.y]]
-        xyz[2] = 0.0        # radar reports no elevation; see DECISIONS.md
+        xyz[2] = 0.0        # radar reports no elevation
         points[[CACHE.x, CACHE.y]] = self._prepare_augmented_boxes(bev_augm, xyz)[:2]
 
         # vx/vy are ego-frame *vectors*, so the yaw in bev_augm rotates them too.

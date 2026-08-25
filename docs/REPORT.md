@@ -79,9 +79,9 @@ are reported under incompatible grid extents, visibility filters and threshold
 conventions, so no published absolute number is quoted without its setting, and
 this project's Δ is never added to another paper's absolute.
 
-**3. Method.** Expand §1. Sources: `DECISIONS.md` D1/D2 and the W2 entries — the
-reference-frame fixes, the alignment check, the normalization, and the BEV
-augmentation of the radar branch.
+**3. Method.** Expand §1. Sources: `docs/WEEK2.md` §§2–3 — the reference-frame
+fixes, the alignment check, the normalization, and the BEV augmentation of the
+radar branch.
 
 **4. Experimental protocol.** D3, fixed before any result and never changed:
 vehicle IoU at GaussianLSS's published setting, condition splits from scene

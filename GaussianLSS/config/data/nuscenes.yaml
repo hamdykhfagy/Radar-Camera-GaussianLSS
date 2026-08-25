@@ -32,7 +32,7 @@ radar:
   # W4 frozen config: 5 sweeps. Measured worth +0.67 IoU over 1 sweep, all 12
   # seed x split comparisons in the same direction. Costs a 5x larger cache and
   # requires the non-keyframe sweeps archive mounted at build time; 1 sweep does
-  # not. See DECISIONS.md 2026-08-15.
+  # not. Measured in W4: results/baseline.md.
   nsweeps: 5
   normalize: True     # scale channels to comparable magnitudes; see data/radar.py
   ablate: none      # none | shuffle | zero

@@ -254,15 +254,16 @@ upstream checkpoint, and everything the table shows happens after `gs_render`.
 
 > **Corrected in W8, and the statistic replaced.** "Bit-for-bit" holds for every
 > *learnable* weight and not for the BatchNorm buffers. Frozen modules were put
-> back into train mode after every mid-epoch validation (see `DECISIONS.md`
-> 2026-08-16), so their running statistics kept updating. These mini rows are
-> unaffected in practice — they validate once per epoch, so the epoch-start hook
-> restored eval mode before the next training batch, which is exactly why their
-> `num_gaussians` agree — but R11 and R12 validate twice per epoch and theirs do
-> not agree (4407.9 vs 4369.7). The check itself was therefore weaker than it
-> looked: it is sensitive to BN drift, which is harmless, as well as to a
-> genuinely unfrozen path, which is not. It is superseded by a direct comparison
-> of the weights, which is what the claim was always about:
+> back into train mode after every mid-epoch validation (fixed in `8b3eae5`;
+> `ModelModule.train` documents the mechanism), so their running statistics kept
+> updating. These mini rows are unaffected in practice — they validate once per
+> epoch, so the epoch-start hook restored eval mode before the next training
+> batch, which is exactly why their `num_gaussians` agree — but R11 and R12
+> validate twice per epoch and theirs do not agree (4407.9 vs 4369.7). The check
+> itself was therefore weaker than it looked: it is sensitive to BN drift, which
+> is harmless, as well as to a genuinely unfrozen path, which is not. It is
+> superseded by a direct comparison of the weights, which is what the claim was
+> always about:
 >
 > ```
 > learnable tensors in backbone+neck differing from effb4_224_480_2.ckpt
@@ -475,8 +476,9 @@ W4 ablation budget.
 
 **Frozen config keeps `nsweeps: 5`.** The cost is a 5× larger cache and a
 dependency on the non-keyframe sweeps archive, which is the component that goes
-missing after a reboot (see the operational note in `DECISIONS.md`). W5 must have
-it mounted before the full-scale cache build.
+missing after a reboot — it is a loop-mounted image on an external drive, and
+`docs/WEEK2.md` §7 has the two commands that re-mount it. W5 must have it mounted
+before the full-scale cache build.
 
 ## Gated fusion: the plan's optional row (W4)
 
@@ -696,9 +698,9 @@ intact score, not the corrupted one.
 
 ### Caveats
 
-- These runs postdate the frozen-BatchNorm fix (`DECISIONS.md` 2026-08-16) and
-  R11/R12 predate it, so the two sets are not bit-comparable and must not be
-  pooled. The fix affects both arms of each set identically.
+- These runs postdate the frozen-BatchNorm fix (`8b3eae5`) and R11/R12 predate
+  it, so the two sets are not bit-comparable and must not be pooled. The fix
+  affects both arms of each set identically.
 - The discriminator is one seed (2025). The mini-scale version was run at three
   and was monotone across them.
 - `train_sel` is *not* a generalisation estimate — it sits ~15 IoU above `val`
@@ -725,8 +727,8 @@ Rows are `final.ckpt`, the end-of-training state selected by no metric. On
 `best.ckpt` the deltas are +5.72 / +6.11 / +8.38 / +5.49 — same direction,
 0.3-0.7 smaller. Nothing here depends on which is reported.
 
-**The delta grew; it did not compress.** `DECISIONS.md` recorded the opposite
-expectation in advance — that unfreezing would help the control more, since the
+**The delta grew; it did not compress.** The prediction written down before the
+run was the opposite — that unfreezing would help the control more, since the
 control has more to gain from a refreshed decoder. Instead the control *fell*
 0.41 and fusion rose 0.49.
 
@@ -816,8 +818,8 @@ sensor arbitration.**
   starting point therefore carries the old selection bias identically in both
   arms; the delta is unaffected, the absolutes are not.
 - Frozen-module BatchNorm buffers drifted during training in these runs and in
-  W6's (see the correction above and `DECISIONS.md` 2026-08-16). No learnable
-  camera-path weight moved in any of them.
+  W6's (see the correction above; fixed in `8b3eae5`). No learnable camera-path
+  weight moved in any of them.
 
 ## Efficiency: what the radar branch costs (W7)
 
@@ -849,7 +851,9 @@ off this machine's external sweeps drive costs 205 ms p50 / 744 ms p99 — that 
 storage, not method, and belongs nowhere near the efficiency claim.
 
 End-to-end: **+8%** GPU-only, **+10%** with a rolling sweep buffer, **+17%** if
-CPU and GPU never overlap. See `DECISIONS.md` for which to lead with.
+CPU and GPU never overlap. **+8% is the measured GPU cost and the number to lead
+with**, +10% is the realistic deployed cost, and +17% is a floor-of-effort bound;
+which applies is an implementation choice, not a property of the method.
 
 ```bash
 cd GaussianLSS
@@ -861,7 +865,7 @@ python scripts/bench_latency.py +experiment=GaussianLSSFusion \
 | # | Date | Commit | Artifact | Notes |
 |---|------|--------|----------|-------|
 | B1 | 2026-08-15 | `86da0f6` | `bench_latency_20260815_1751.json` | the row above |
-| B2 | 2026-08-15 | `23730bb` | `bench_latency_20260815_1723.json` | cold-disk preprocessing only; pre-commit script version, see `DECISIONS.md` |
+| B2 | 2026-08-15 | `23730bb` | `bench_latency_20260815_1723.json` | cold-disk preprocessing only; pre-commit script version |
 
 ## Run provenance
 

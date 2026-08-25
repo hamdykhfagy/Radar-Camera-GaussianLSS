@@ -59,7 +59,12 @@ results/figures/
 scripts/*.ipynb
 *.pdf
 
-# --- private planning ---
+# --- private working notes ---
 # Kept locally, out of the public repo: the week-by-week plan carries career and
 # application notes that are not part of the technical record.
 Project_A_week_by_week_plan.md
+# The decision log is the same kind of document -- a dated journal written to
+# think in, not to be read. Nothing here depends on it: every decision a reader
+# needs is stated where it applies, in the README, in results/baseline.md, in
+# docs/WEEK2.md, or in a comment at the code it governs.
+DECISIONS.md

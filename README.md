@@ -178,7 +178,6 @@ occupancy segmentation has no mechanism to reward a motion signal.
 | | |
 |---|---|
 | [`results/baseline.md`](results/baseline.md) | every number, with its code SHA, checkpoint, seed, threshold and raw log |
-| [`DECISIONS.md`](DECISIONS.md) | every design decision with its rationale and the alternatives rejected |
 | [`docs/REPORT.md`](docs/REPORT.md) | the technical report (drafting) |
 | [`scripts/`](scripts/) | radar preprocessing, split generation, test suites, seed runners |
 | [`GaussianLSS/`](GaussianLSS/) | the vendored fork: model, training, evaluation, visualization |

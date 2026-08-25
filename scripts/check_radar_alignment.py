@@ -16,7 +16,7 @@ If the real radar does not clearly beat both, the transform chain is wrong.
 GT comes from the repo's own LoadDataTransform, not a reimplementation here, so
 this checks the radar against the exact tensor the loss will see.
 
-Needs the sweeps image mounted when nsweeps > 1; see DECISIONS.md.
+Needs the sweeps image mounted when nsweeps > 1; see docs/WEEK2.md §7.
 
     python scripts/check_radar_alignment.py --nsamples 20
     python scripts/check_radar_alignment.py --nsamples 20 --no-flat   # pre-fix

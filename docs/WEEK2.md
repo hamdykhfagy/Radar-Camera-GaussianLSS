@@ -1,8 +1,8 @@
 # Week 2 — Radar preprocessing pipeline
 
 A walkthrough of what week 2 built, where each piece lives, and why it is built
-that way. `DECISIONS.md` is the chronological decision log with rejected
-alternatives; this file is the thing to read to *understand the pipeline*.
+that way. This is the file to read to *understand the pipeline*; the numbers it
+produced, each with its code SHA and raw log, are in `results/baseline.md`.
 
 Week 2 produces no model code. Everything here is deterministic preprocessing,
 which means every bug is findable before training starts — and finding them here

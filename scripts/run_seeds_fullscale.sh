@@ -12,8 +12,8 @@
 # These runs supersede R11/R12 rather than extending them, and must not be
 # pooled with them, for two reasons:
 #
-#   1. R11/R12 were trained before the frozen-BatchNorm fix (DECISIONS.md
-#      2026-08-16), so their frozen camera path drifted in a way these runs' will
+#   1. R11/R12 were trained before the frozen-BatchNorm fix (8b3eae5), so
+#      their frozen camera path drifted in a way these runs' will
 #      not. Same weights, slightly different dynamics.
 #   2. They fit `train` (700 scenes) and selected checkpoints on `val`, the
 #      reporting split. These fit `train_fit` (680) and select on `train_sel`

@@ -80,7 +80,7 @@ def condition(description):
     stratification miss it entirely.
     """
     description = description.lower()
-    rain = 'rain' in description          # counts 'after rain'; see DECISIONS.md
+    rain = 'rain' in description          # counts 'after rain' scenes as rain
     night = 'night' in description
     if rain and night:
         return 'rain+night'

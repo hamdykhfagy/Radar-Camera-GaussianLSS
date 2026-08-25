@@ -58,7 +58,7 @@ def rasterize(points, times, bounds, resolution, layout=DEVKIT):
 
     Points outside bounds are dropped. Empty cells hold 0 in every channel;
     channel 0 disambiguates "empty" from "present with value 0", so no sentinel
-    is needed (see DECISIONS.md).
+    is needed.
 
     Returns:
         (C, H, W) float32.
@@ -128,7 +128,7 @@ def normalize(bev, nsweeps):
     Scaling only -- deliberately no mean subtraction. 99% of the grid is empty,
     and empty cells hold 0 in every channel; subtracting a mean would give all of
     them a constant non-zero value that the encoder has to learn to ignore, and
-    would destroy the property that 0 means "no return" (see DECISIONS.md).
+    would destroy the property that 0 means "no return".
 
     log1p on the count channel because it is evidence-like and long-tailed: the
     step from 1 return to 2 says far more than 15 to 16.

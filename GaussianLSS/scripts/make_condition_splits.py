@@ -31,7 +31,7 @@ def bucket_scenes(val_split, scene_descriptions):
         scene_is_rainy = False
         scene_is_night = False
         description = scene_descriptions[scene]
-        if 'rain' in description:  # counts 'after rain' scenes as rain; see DECISIONS.md
+        if 'rain' in description:  # counts 'after rain' scenes as rain
             rain.append(scene)
             scene_is_rainy = True
         if 'night' in description:

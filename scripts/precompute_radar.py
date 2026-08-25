@@ -20,7 +20,7 @@ Pass layout=CACHE when rasterizing them.
     python scripts/precompute_radar.py --version v1.0-mini
     python scripts/precompute_radar.py --version v1.0-trainval --workers 8
 
-Needs the sweeps image mounted when nsweeps > 1; see DECISIONS.md.
+Needs the sweeps image mounted when nsweeps > 1; see docs/WEEK2.md §7.
 """
 import argparse
 import json
@@ -121,7 +121,7 @@ def _dump_scene(scene_name, samples, tables, labels_dir, dataroot, nsweeps, over
         else:
             points, times = accumulate_sample(nusc, sample, nsweeps=nsweeps)
             # float32 halves the file and is well past radar's real precision,
-            # which is metre-scale (see DECISIONS.md).
+            # which is metre-scale.
             np.savez_compressed(
                 out,
                 points=points[CACHE_ROWS].astype(np.float32),

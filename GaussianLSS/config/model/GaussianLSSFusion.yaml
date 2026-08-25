@@ -5,7 +5,7 @@ defaults:
 # which is the 2-way softmax over the camera/radar logits). Worth +0.61 IoU over
 # plain concat with non-overlapping seed spreads on all four splits, and the gain
 # is radar-dependent (shuffled radar hurts the gated model more, not less).
-# Set false to reproduce R3-R8. See DECISIONS.md 2026-08-15.
+# Set false to reproduce R3-R8. Measured in W4: results/baseline.md.
 gated_fusion: true
 
 radar_encoder:
